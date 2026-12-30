@@ -1,0 +1,1387 @@
+{
+ "POST /api/v1/device/windows/init": [
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {
+    "device_id": "windowsDevice001",
+    "platform": 1,
+    "alias": "MY-WINDOWS-PC",
+    "status": "DISCONNECTED",
+    "participants_info": [],
+    "wallpaper_url": "https://nrd-ugc.fp.ps.netease.com/file/6b33897e465389b401fe9084ELPGO68207.jpeg",
+    "version_name": "",
+    "support_wol": false,
+    "controllable": true,
+    "publisher_availability_status": "offline",
+    "controlled_support": true,
+    "update_started_at": 0
+   }
+  },
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {
+    "device_id": "windowsDevice001",
+    "platform": 1,
+    "alias": "MY-WINDOWS-PC",
+    "status": "DISCONNECTED",
+    "participants_info": [],
+    "wallpaper_url": "https://nrd-ugc.fp.ps.netease.com/file/6b33897e465389b401fe9084ELPGO68207.jpeg",
+    "version_name": "",
+    "support_wol": false,
+    "controllable": true,
+    "publisher_availability_status": "offline",
+    "controlled_support": true,
+    "update_started_at": 0
+   }
+  }
+ ],
+ "GET /api/v1/user/info": [
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {
+    "user_id": "userId0000000001",
+    "nickname": "138******00",
+    "avatar": null,
+    "member_type": 0,
+    "member_display_status": 3,
+    "member_expired_at": 1797327861,
+    "member_additional_desc": "解锁远控新体验",
+    "pending_member_info_list": [],
+    "member_trial_status": 2,
+    "is_verified_realname": true,
+    "coin_balance": 0,
+    "email": "",
+    "family_name": "",
+    "given_name": "",
+    "is_private_email": null
+   }
+  }
+ ],
+ "POST /api/v1/tool/configures_with_version": [
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {
+    "remote_assist_entropy_version": {
+     "version": "1752223865",
+     "status": 1,
+     "data": null
+    }
+   }
+  },
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {
+    "bios_black_list": {
+     "version": "",
+     "status": 2,
+     "data": null
+    }
+   }
+  },
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {
+    "controlled_ability_map": {
+     "version": "1797589802",
+     "status": 0,
+     "data": [
+      {
+       "abilitys": [
+        {
+         "feature": "voice_setting",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "desktop_display",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "windows_display",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "fps_90",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "fps_144",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "quality_normal",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "mouse_cursor",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "virtual_plan",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "operation_guide",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "delay_reason",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "remote_clipboard_v3",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "virtual_mouse",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "device_mouse",
+         "final_version": "",
+         "original_version": "4.6.104"
+        },
+        {
+         "feature": "device_keyboard",
+         "final_version": "",
+         "original_version": "4.6.104"
+        },
+        {
+         "feature": "manual_transfer",
+         "final_version": "",
+         "original_version": "4.9.0"
+        },
+        {
+         "feature": "disconnect_lock",
+         "final_version": "",
+         "original_version": "4.11.0"
+        },
+        {
+         "feature": "remote_mute",
+         "final_version": "",
+         "original_version": "4.11.0"
+        },
+        {
+         "feature": "remote_clipboard_v21",
+         "final_version": "",
+         "original_version": "4.16.0"
+        },
+        {
+         "feature": "smart_mouse",
+         "final_version": "",
+         "original_version": "4.18.0"
+        },
+        {
+         "feature": "remote_clipboard_v4",
+         "final_version": "",
+         "original_version": "4.19.0"
+        },
+        {
+         "feature": "remote_connection_cli",
+         "final_version": "",
+         "original_version": "4.23.0"
+        },
+        {
+         "feature": "privacy_wallpaper",
+         "final_version": "",
+         "original_version": "4.25.0"
+        },
+        {
+         "feature": "multi_screen",
+         "final_version": "",
+         "original_version": "4.31.0"
+        },
+        {
+         "feature": "port_mapping",
+         "final_version": "",
+         "original_version": "4.32.0"
+        },
+        {
+         "feature": "screen_virtual",
+         "final_version": "",
+         "original_version": "4.35.0"
+        },
+        {
+         "feature": "file_trans_v1",
+         "final_version": "",
+         "original_version": "4.36.0"
+        },
+        {
+         "feature": "file_trans_v2",
+         "final_version": "",
+         "original_version": "4.36.0"
+        },
+        {
+         "feature": "file_trans_v3",
+         "final_version": "",
+         "original_version": "4.36.0"
+        },
+        {
+         "feature": "file_trans_v4",
+         "final_version": "",
+         "original_version": "4.36.0"
+        },
+        {
+         "feature": "auto_unlock",
+         "final_version": "",
+         "original_version": "4.39.0"
+        },
+        {
+         "feature": "watch_unlock",
+         "final_version": "",
+         "original_version": "4.39.0"
+        },
+        {
+         "feature": "device_shutdown",
+         "final_version": "",
+         "original_version": "4.38.0"
+        },
+        {
+         "feature": "device_reboot",
+         "final_version": "",
+         "original_version": "4.38.0"
+        },
+        {
+         "feature": "remote_connection_cli_v2",
+         "final_version": "",
+         "original_version": "4.39.0"
+        },
+        {
+         "feature": "device_lock",
+         "final_version": "",
+         "original_version": "4.38.0"
+        },
+        {
+         "feature": "annotation_v2",
+         "final_version": "",
+         "original_version": "4.42.0"
+        },
+        {
+         "feature": "remote_clipboard_v5",
+         "final_version": "",
+         "original_version": "4.43.0"
+        },
+        {
+         "feature": "screen_orientation",
+         "final_version": "",
+         "original_version": "4.46.0"
+        },
+        {
+         "feature": "user_entitlement_sync",
+         "final_version": "",
+         "original_version": "4.46.0"
+        },
+        {
+         "feature": "controlled_update",
+         "final_version": "",
+         "original_version": "4.48.3"
+        },
+        {
+         "feature": "device_microphone",
+         "final_version": "",
+         "original_version": "4.49.0"
+        },
+        {
+         "feature": "display_orientation",
+         "final_version": "",
+         "original_version": "4.52.0"
+        }
+       ],
+       "platform": 4
+      },
+      {
+       "abilitys": [
+        {
+         "feature": "full_screen",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "voice_setting",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "pad_touch",
+         "final_version": "",
+         "original_version": "1.1.0"
+        },
+        {
+         "feature": "desktop_display",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "windows_display",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "fps_90",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "fps_144",
+         "final_version": "",
+         "original_version": "2.2.0"
+        },
+        {
+         "feature": "quality_normal",
+         "final_version": "",
+         "original_version": "2.0.10"
+        },
+        {
+         "feature": "custom_bitrate",
+         "final_version": "",
+         "original_version": "3.4.1"
+        },
+        {
+         "feature": "screen_chroma",
+         "final_version": "",
+         "original_version": "2.4.0"
+        },
+        {
+         "feature": "screen_hdr",
+         "final_version": "",
+         "original_version": "4.2.2"
+        },
+        {
+         "feature": "screen_virtual",
+         "final_version": "",
+         "original_version": "1.2.1"
+        },
+        {
+         "feature": "screen_super",
+         "final_version": "",
+         "original_version": "4.2.3"
+        },
+        {
+         "feature": "screen_privacy",
+         "final_version": "",
+         "original_version": "1.2.5"
+        },
+        {
+         "feature": "screen_privacy_enhanced",
+         "final_version": "",
+         "original_version": "4.4.0"
+        },
+        {
+         "feature": "screen_zoomscale",
+         "final_version": "",
+         "original_version": "4.0.0"
+        },
+        {
+         "feature": "follow_local",
+         "final_version": "",
+         "original_version": "2.3.1"
+        },
+        {
+         "feature": "follow_remote",
+         "final_version": "",
+         "original_version": "3.0.0"
+        },
+        {
+         "feature": "multi_screen",
+         "final_version": "",
+         "original_version": "4.0.0"
+        },
+        {
+         "feature": "device_gamepad",
+         "final_version": "",
+         "original_version": "1.5.22"
+        },
+        {
+         "feature": "device_mouse",
+         "final_version": "",
+         "original_version": "1.5.22"
+        },
+        {
+         "feature": "device_keyboard",
+         "final_version": "",
+         "original_version": "1.5.22"
+        },
+        {
+         "feature": "watch_unlock",
+         "final_version": "",
+         "original_version": "4.3.0"
+        },
+        {
+         "feature": "disconnect_lock",
+         "final_version": "",
+         "original_version": "1.1.4"
+        },
+        {
+         "feature": "auto_unlock",
+         "final_version": "",
+         "original_version": "1.5.2"
+        },
+        {
+         "feature": "remote_mute",
+         "final_version": "",
+         "original_version": "1.1.0"
+        },
+        {
+         "feature": "remote_clipboard_v1",
+         "final_version": "",
+         "original_version": "1.0.12"
+        },
+        {
+         "feature": "remote_clipboard_v2",
+         "final_version": "",
+         "original_version": "1.3.12"
+        },
+        {
+         "feature": "remote_clipboard_v3",
+         "final_version": "",
+         "original_version": "3.9.0"
+        },
+        {
+         "feature": "device_lock",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "device_reboot",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "device_shutdown",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "device_task_manager",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "file_trans_v1",
+         "final_version": "2.6.1",
+         "original_version": "2.5.0"
+        },
+        {
+         "feature": "file_trans_v2",
+         "final_version": "",
+         "original_version": "2.6.1"
+        },
+        {
+         "feature": "file_trans_v3",
+         "final_version": "",
+         "original_version": "3.2.1"
+        },
+        {
+         "feature": "file_trans_v4",
+         "final_version": "",
+         "original_version": "3.13.1"
+        },
+        {
+         "feature": "virtual_mouse",
+         "final_version": "",
+         "original_version": "1.1.0"
+        },
+        {
+         "feature": "mouse_cursor",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "simulate_mouse",
+         "final_version": "4.8.1",
+         "original_version": "3.1.37"
+        },
+        {
+         "feature": "smart_mouse",
+         "final_version": "",
+         "original_version": "3.2.1"
+        },
+        {
+         "feature": "virtual_plan",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "operation_guide",
+         "final_version": "",
+         "original_version": "2.0.0"
+        },
+        {
+         "feature": "delay_reason",
+         "final_version": "",
+         "original_version": "3.1.3"
+        },
+        {
+         "feature": "controlled_update",
+         "final_version": "",
+         "original_version": "2.5.0"
+        },
+        {
+         "feature": "mumu_control",
+         "final_version": "",
+         "original_version": "3.13.1"
+        },
+        {
+         "feature": "manual_transfer",
+         "final_version": "",
+         "original_version": "4.9.0"
+        },
+        {
+         "feature": "wow_detection",
+         "final_version": "",
+         "original_version": "4.14.0"
+        },
+        {
+         "feature": "device_microphone",
+         "final_version": "",
+         "original_version": "4.17.1"
+        },
+        {
+         "feature": "screen_orientation",
+         "final_version": "",
+         "original_version": "4.16.0"
+        },
+        {
+         "feature": "remote_app_list",
+         "final_version": "",
+         "original_version": "4.18.0"
+        },
+        {
+         "feature": "remote_clipboard_v5",
+         "final_version": "",
+         "original_version": "4.20.0"
+        },
+        {
+         "feature": "port_mapping",
+         "final_version": "",
+         "original_version": "4.21.0"
+        },
+        {
+         "feature": "remote_connection_cli",
+         "final_version": "",
+         "original_version": "4.23.0"
+        },
+        {
+         "feature": "privacy_wallpaper",
+         "final_version": "",
+         "original_version": "4.23.0"
+        },
+        {
+         "feature": "manual_super_screen",
+         "final_version": "",
+         "original_version": "4.27.0"
+        },
+        {
+         "feature": "fps_super_screen",
+         "final_version": "",
+         "original_version": "4.27.0"
+        },
+        {
+         "feature": "remote_connection_cli_v2",
+         "final_version": "",
+         "original_version": "4.39.0"
+        },
+        {
+         "feature": "annotation_v2",
+         "final_version": "",
+         "original_version": "4.40.0"
+        },
+        {
+         "feature": "user_entitlement_sync",
+         "final_version": "",
+         "original_version": "4.47.0"
+        },
+        {
+         "feature": "quick_launch_pinned_sync",
+         "final_version": "",
+         "original_version": "4.49.0"
+        },
+        {
+         "feature": "display_orientation",
+         "final_version": "",
+         "original_version": "4.52.0"
+        }
+       ],
+       "platform": 1
+      },
+      {
+       "abilitys": [
+        {
+         "feature": "voice_setting",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "fps_90",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "fps_144",
+         "final_version": "",
+         "original_version": "2.2.0"
+        },
+        {
+         "feature": "quality_normal",
+         "final_version": "",
+         "original_version": "2.0.10"
+        },
+        {
+         "feature": "custom_bitrate",
+         "final_version": "",
+         "original_version": "3.4.1"
+        },
+        {
+         "feature": "follow_remote",
+         "final_version": "",
+         "original_version": "3.0.0"
+        },
+        {
+         "feature": "device_mouse",
+         "final_version": "",
+         "original_version": "1.5.22"
+        },
+        {
+         "feature": "device_keyboard",
+         "final_version": "",
+         "original_version": "1.5.22"
+        },
+        {
+         "feature": "remote_mute",
+         "final_version": "",
+         "original_version": "1.1.0"
+        },
+        {
+         "feature": "remote_clipboard_v1",
+         "final_version": "",
+         "original_version": "1.0.12"
+        },
+        {
+         "feature": "remote_clipboard_v2",
+         "final_version": "",
+         "original_version": "1.3.12"
+        },
+        {
+         "feature": "remote_clipboard_v3",
+         "final_version": "",
+         "original_version": "3.9.0"
+        },
+        {
+         "feature": "device_lock",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "file_trans_v1",
+         "final_version": "",
+         "original_version": "4.0.0"
+        },
+        {
+         "feature": "file_trans_v2",
+         "final_version": "",
+         "original_version": "4.6.1"
+        },
+        {
+         "feature": "file_trans_v3",
+         "final_version": "",
+         "original_version": "4.2.1"
+        },
+        {
+         "feature": "file_trans_v4",
+         "final_version": "",
+         "original_version": "4.33.0"
+        },
+        {
+         "feature": "virtual_mouse",
+         "final_version": "",
+         "original_version": "1.1.0"
+        },
+        {
+         "feature": "mouse_cursor",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "simulate_mouse",
+         "final_version": "4.8.1",
+         "original_version": "3.1.37"
+        },
+        {
+         "feature": "smart_mouse",
+         "final_version": "",
+         "original_version": "3.2.1"
+        },
+        {
+         "feature": "virtual_plan",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "operation_guide",
+         "final_version": "",
+         "original_version": "2.0.0"
+        },
+        {
+         "feature": "delay_reason",
+         "final_version": "",
+         "original_version": "3.1.3"
+        },
+        {
+         "feature": "controlled_update",
+         "final_version": "",
+         "original_version": "2.5.0"
+        },
+        {
+         "feature": "manual_transfer",
+         "final_version": "",
+         "original_version": "4.9.0"
+        },
+        {
+         "feature": "remote_app_list",
+         "final_version": "",
+         "original_version": "4.18.0"
+        },
+        {
+         "feature": "remote_clipboard_v5",
+         "final_version": "",
+         "original_version": "4.20.0"
+        },
+        {
+         "feature": "port_mapping",
+         "final_version": "",
+         "original_version": "4.36.0"
+        },
+        {
+         "feature": "remote_connection_cli",
+         "final_version": "",
+         "original_version": "4.28.0"
+        },
+        {
+         "feature": "disconnect_lock",
+         "final_version": "",
+         "original_version": "1.1.4"
+        },
+        {
+         "feature": "remote_connection_cli_v2",
+         "final_version": "",
+         "original_version": "4.38.0"
+        },
+        {
+         "feature": "device_reboot",
+         "final_version": "",
+         "original_version": "4.33.0"
+        },
+        {
+         "feature": "device_shutdown",
+         "final_version": "",
+         "original_version": "1.33.0"
+        },
+        {
+         "feature": "user_entitlement_sync",
+         "final_version": "",
+         "original_version": "4.42.1"
+        },
+        {
+         "feature": "input_protocol_v1",
+         "final_version": "",
+         "original_version": "4.44.0"
+        },
+        {
+         "feature": "screen_zoomscale",
+         "final_version": "",
+         "original_version": "4.46.0"
+        },
+        {
+         "feature": "follow_local",
+         "final_version": "",
+         "original_version": "4.46.0"
+        }
+       ],
+       "platform": 8
+      },
+      {
+       "abilitys": [
+        {
+         "feature": "annotation_v1",
+         "final_version": "",
+         "original_version": "4.35.0"
+        },
+        {
+         "feature": "annotation_v2",
+         "final_version": "",
+         "original_version": "4.41.0"
+        }
+       ],
+       "platform": 2
+      },
+      {
+       "abilitys": [
+        {
+         "feature": "full_screen",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "voice_setting",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "pad_touch",
+         "final_version": "",
+         "original_version": "1.1.0"
+        },
+        {
+         "feature": "desktop_display",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "windows_display",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "fps_90",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "fps_144",
+         "final_version": "",
+         "original_version": "2.2.0"
+        },
+        {
+         "feature": "quality_normal",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "screen_chroma",
+         "final_version": "",
+         "original_version": "2.4.0"
+        },
+        {
+         "feature": "screen_hdr",
+         "final_version": "",
+         "original_version": "4.2.2"
+        },
+        {
+         "feature": "screen_virtual",
+         "final_version": "",
+         "original_version": "1.2.1"
+        },
+        {
+         "feature": "screen_super",
+         "final_version": "",
+         "original_version": "4.2.3"
+        },
+        {
+         "feature": "screen_privacy",
+         "final_version": "",
+         "original_version": "1.2.5"
+        },
+        {
+         "feature": "screen_zoomscale",
+         "final_version": "",
+         "original_version": "3.4.0"
+        },
+        {
+         "feature": "follow_local",
+         "final_version": "",
+         "original_version": "2.3.1"
+        },
+        {
+         "feature": "multi_screen",
+         "final_version": "",
+         "original_version": "4.0.0"
+        },
+        {
+         "feature": "device_gamepad",
+         "final_version": "",
+         "original_version": "1.5.22"
+        },
+        {
+         "feature": "device_mouse",
+         "final_version": "",
+         "original_version": "1.5.22"
+        },
+        {
+         "feature": "device_keyboard",
+         "final_version": "",
+         "original_version": "1.5.22"
+        },
+        {
+         "feature": "device_microphone",
+         "final_version": "",
+         "original_version": "4.16.800"
+        },
+        {
+         "feature": "remote_clipboard_v1",
+         "final_version": "",
+         "original_version": "1.0.12"
+        },
+        {
+         "feature": "remote_clipboard_v2",
+         "final_version": "",
+         "original_version": "1.3.12"
+        },
+        {
+         "feature": "remote_clipboard_v3",
+         "final_version": "",
+         "original_version": "3.9.0"
+        },
+        {
+         "feature": "device_task_manager",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "file_trans_v1",
+         "final_version": "2.6.1",
+         "original_version": "2.5.0"
+        },
+        {
+         "feature": "file_trans_v2",
+         "final_version": "",
+         "original_version": "2.6.1"
+        },
+        {
+         "feature": "file_trans_v3",
+         "final_version": "",
+         "original_version": "3.2.1"
+        },
+        {
+         "feature": "file_trans_v4",
+         "final_version": "",
+         "original_version": "3.13.1"
+        },
+        {
+         "feature": "virtual_mouse",
+         "final_version": "",
+         "original_version": "1.1.0"
+        },
+        {
+         "feature": "mouse_cursor",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "smart_mouse",
+         "final_version": "",
+         "original_version": "3.2.1"
+        },
+        {
+         "feature": "virtual_plan",
+         "final_version": "",
+         "original_version": "1.0.0"
+        },
+        {
+         "feature": "operation_guide",
+         "final_version": "",
+         "original_version": "2.0.0"
+        },
+        {
+         "feature": "delay_reason",
+         "final_version": "",
+         "original_version": "3.1.3"
+        },
+        {
+         "feature": "wow_detection",
+         "final_version": "",
+         "original_version": "4.14.0"
+        },
+        {
+         "feature": "remote_clipboard_v5",
+         "final_version": "",
+         "original_version": "4.23.800"
+        }
+       ],
+       "platform": 51
+      }
+     ]
+    },
+    "controller_ability_map": {
+     "version": "1797593286",
+     "status": 0,
+     "data": [
+      {
+       "abilitys": [
+        {
+         "feature": "hidpi",
+         "final_version": "",
+         "original_version": "4.6.105"
+        },
+        {
+         "feature": "remote_clipboard_v2",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "remote_clipboard_v21",
+         "final_version": "",
+         "original_version": "4.16.0"
+        },
+        {
+         "feature": "custom_bitrate",
+         "final_version": "",
+         "original_version": "3.4.1"
+        },
+        {
+         "feature": "screen_chroma",
+         "final_version": "",
+         "original_version": "2.4.0"
+        },
+        {
+         "feature": "screen_zoomscale",
+         "final_version": "",
+         "original_version": "4.0.0"
+        },
+        {
+         "feature": "remote_clipboard_v4",
+         "final_version": "",
+         "original_version": "4.19.0"
+        },
+        {
+         "feature": "multi_screen",
+         "final_version": "",
+         "original_version": "4.31.0"
+        },
+        {
+         "feature": "remote_connection_cli_v2",
+         "final_version": "",
+         "original_version": "4.39.0"
+        },
+        {
+         "feature": "remote_clipboard_v5",
+         "final_version": "",
+         "original_version": "4.43.0"
+        },
+        {
+         "feature": "display_orientation",
+         "final_version": "",
+         "original_version": "4.52.0"
+        }
+       ],
+       "platform": 4
+      },
+      {
+       "abilitys": [
+        {
+         "feature": "hidpi",
+         "final_version": "",
+         "original_version": "4.6.120"
+        },
+        {
+         "feature": "remote_clipboard_v2",
+         "final_version": "",
+         "original_version": "1.3.12"
+        },
+        {
+         "feature": "remote_clipboard_v21",
+         "final_version": "",
+         "original_version": "1.3.12"
+        },
+        {
+         "feature": "custom_bitrate",
+         "final_version": "",
+         "original_version": "3.4.1"
+        },
+        {
+         "feature": "screen_chroma",
+         "final_version": "",
+         "original_version": "2.4.0"
+        },
+        {
+         "feature": "screen_zoomscale",
+         "final_version": "",
+         "original_version": "4.0.0"
+        },
+        {
+         "feature": "remote_clipboard_v5",
+         "final_version": "",
+         "original_version": "4.20.0"
+        },
+        {
+         "feature": "multi_screen",
+         "final_version": "",
+         "original_version": "4.31.0"
+        },
+        {
+         "feature": "remote_connection_cli_v2",
+         "final_version": "",
+         "original_version": "4.39.0"
+        },
+        {
+         "feature": "screen_wall",
+         "final_version": "",
+         "original_version": "4.50.200"
+        },
+        {
+         "feature": "display_orientation",
+         "final_version": "",
+         "original_version": "4.52.0"
+        }
+       ],
+       "platform": 1
+      },
+      {
+       "abilitys": [
+        {
+         "feature": "hidpi",
+         "final_version": "",
+         "original_version": "4.6.104"
+        },
+        {
+         "feature": "second_screen",
+         "final_version": "",
+         "original_version": "4.16.0"
+        },
+        {
+         "feature": "custom_bitrate",
+         "final_version": "",
+         "original_version": "3.4.1"
+        },
+        {
+         "feature": "screen_zoomscale",
+         "final_version": "",
+         "original_version": "4.0.0"
+        },
+        {
+         "feature": "remote_connection_cli_v2",
+         "final_version": "",
+         "original_version": "4.39.0"
+        },
+        {
+         "feature": "display_orientation",
+         "final_version": "",
+         "original_version": "4.52.0"
+        }
+       ],
+       "platform": 2
+      },
+      {
+       "abilitys": [
+        {
+         "feature": "hidpi",
+         "final_version": "",
+         "original_version": "4.6.100"
+        },
+        {
+         "feature": "second_screen",
+         "final_version": "",
+         "original_version": "4.16.0"
+        },
+        {
+         "feature": "custom_bitrate",
+         "final_version": "",
+         "original_version": "3.4.1"
+        },
+        {
+         "feature": "screen_chroma",
+         "final_version": "",
+         "original_version": "2.4.0"
+        },
+        {
+         "feature": "screen_zoomscale",
+         "final_version": "",
+         "original_version": "4.0.0"
+        },
+        {
+         "feature": "remote_connection_cli_v2",
+         "final_version": "",
+         "original_version": "4.39.0"
+        },
+        {
+         "feature": "display_orientation",
+         "final_version": "",
+         "original_version": "4.52.0"
+        }
+       ],
+       "platform": 3
+      },
+      {
+       "abilitys": [
+        {
+         "feature": "second_screen",
+         "final_version": "",
+         "original_version": "4.50.0"
+        },
+        {
+         "feature": "screen_zoomscale",
+         "final_version": "",
+         "original_version": "4.50.0"
+        }
+       ],
+       "platform": 9
+      },
+      {
+       "abilitys": [
+        {
+         "feature": "hidpi",
+         "final_version": "",
+         "original_version": "4.6.120"
+        },
+        {
+         "feature": "remote_clipboard_v2",
+         "final_version": "",
+         "original_version": "1.3.12"
+        },
+        {
+         "feature": "remote_clipboard_v21",
+         "final_version": "",
+         "original_version": "1.3.12"
+        },
+        {
+         "feature": "custom_bitrate",
+         "final_version": "",
+         "original_version": "3.4.1"
+        },
+        {
+         "feature": "screen_zoomscale",
+         "final_version": "",
+         "original_version": "4.0.0"
+        },
+        {
+         "feature": "remote_clipboard_v5",
+         "final_version": "",
+         "original_version": "4.20.0"
+        },
+        {
+         "feature": "multi_screen",
+         "final_version": "",
+         "original_version": "4.28.0"
+        },
+        {
+         "feature": "remote_connection_cli_v2",
+         "final_version": "",
+         "original_version": "4.39.0"
+        }
+       ],
+       "platform": 8
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {
+    "win_virtual_audio_driver": {
+     "version": "1773390958",
+     "status": 0,
+     "data": {
+      "enable": true
+     }
+    }
+   }
+  },
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {
+    "remote_assist_entropy_202506": {
+     "version": "1752223924",
+     "status": 1,
+     "data": null
+    }
+   }
+  }
+ ],
+ "POST /api/v1/room/create": [
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {
+    "signaling_server": "wss://sig-3303-a.nrd.nie.163.com/",
+    "token": "REDACTED_TOKEN",
+    "signaling_list": [
+     "wss://sig-3303-a.nrd.nie.163.com/",
+     "wss://sig-dcdn-3303-a.nrd.nie.163.com/",
+     "wss://106.2.57.79/"
+    ],
+    "streamer_config": "{\"signaling_domain_map\":{\"106.2.57.79\":\"sig-3303-a.nrd.nie.163.com\"}}",
+    "sni_required_signaling_list": [
+     "wss://sig-3303-a.nrd.nie.163.com/",
+     "wss://sig-dcdn-3303-a.nrd.nie.163.com/"
+    ],
+    "ws_connect_timeout_ms": 16000,
+    "max_reconnect_delta": 300,
+    "report_token": "yP2DfW39ntfAUm1wjsSJ56ZeA8N4KXtJKYs6Hi02FlyhDkLyxSkmKgG+dXvhGXRxEWJQqUqMqUcxHBZyGQkeLrw8X856HpNJ6xzNy2lCQ/psRScLPrLeub+9eGZVE7aDcGjVLEK4EtXjZGXaQ8uF638UKmsUmgZ/Q3UKTotgvuSoQLqcYstIGas6o09jCIrqHjBe1f0ZwH9dUyY0KXefEePMnoqx/WDpCFTY7Gt1q1bIPt//OuA1AG/iq1UjZTPIRDdp9ghc/MDkd8UXH0Q0rlANiXbXzNx4EfzqABtg44uEIv97XYBi7xlCTkfKeifggELj0PcNDfhKQQ672zN0vDgkSG8y1bQ1UudWg3QDh7H96ArgJpI4lFq2Q+3MJZz5xNNOLS0QTvYuEy8qUNSSOZuRlKUXLitOF+riAyzSybKADPSS4kVJQIgdisfjR6DQeWAAAUZRN+vRjfeDOYogozSk9EbN2Po+h51Em4kr25KQZ8tdbPd62iuhRfAjpjlJCHIEyDqpbCOAWuvqPNRw4tuca/r/8zdN5cWKKA8R9A0XVNnSy8G6f3Dq38vnozFBhFOJbTw3sIJKV0M3IGjxP4JwezKy/HkqH05r4CQrN9rot9gyyGMHBu7Q66pK0S68CooCEOE11bUkupi90vhmePNRGWoNuFDr52ph2NsutfVaLNb/WW3fXwA/1vDj7NuHtTjFkNALJP9kZiCADdXwUlRI7E63uOUdYzHkiE+KaU1N91eTPBkXi782pPlYRalJyjcMR9zi/JhmSUsNNf7/IzISDjWv0AfhlMeHA9vd6FkuplC9OQr7NkF6f3+l6Zllm8UsIWXcJBhksFJKResquR6BI+pt/9ClaGdoR/BD4DPTszf9XMKhQCW6otR3CVxsEPcNbvgkuqvtADOiehPq3ThiP4hR0mrKyW9llclwUMWXWx/xedYtdw5PRK3sTwvn6hwdy5ViG0L1K49TE0fbIaaVoaFlz+BsfDd4os05dCLosyK0IkhoHylCELbyoFpaVcG4ioNOeWIyBNAh7m+9AWE/iOIebnhRIDvxVL0ftSZjaIl8JLdzOtcmzC8ESQq7JJbBsF9pKP5Cil3m+fTBvJ5cW70/r7pct9beVPaMYut4kG37aOJIpHn8sLWr5N84XxZAOWGAVLK+rjOjMV84MwA1G49F4I8jcsaUYCUkcN5IlP8kVb1kRL2HMePYjjGNO2RVL2ySvS1bS0suWRfloEuus+ZM/M0cyyp1rLj78Vy62fMfz8iRwu/AxYdVKgr/ymEFyBy3obh+25d6Rpe2KNVA2MhrQUbrj0yWbm56BxX8/2yjB/TR/plLrY0Mgc6XwEDUVeIX4g0DQwqXCBusAkiwlPtbmRt1B4aeYEwL1k6qdVw6Q9gv3oh+P8M6Yd1SI0OQ1KfkssU5kPFgVyXS+mylRN39t/QmAzDsvOa0rkDA3movqCw3306PQdnsFsysNEgqI9FBhqbVwRB0AvYliQ==",
+    "report_url": "https://relay-mg-3303-a.nrd.nie.163.com/",
+    "report_server_address": "115.236.122.142",
+    "streamer_retry_delta_ms": 1000,
+    "international_connect": false,
+    "publisher_platform": 1
+   }
+  }
+ ],
+ "GET /api/v1/device/share/info": [
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {
+    "connect_id": "223927627",
+    "connect_code": "",
+    "alias": "MY-WINDOWS-PC"
+   }
+  }
+ ],
+ "POST /api/v1/device/controllable": [
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {}
+  }
+ ],
+ "GET /api/v1/app/global/whitelist_url": [
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {
+    "_id": "6b2b9ce324f725d3619f1ca8",
+    "url": "https://nrd-file.fp.ps.netease.com/file/6b2b9ce3975c9c39055bc592U9RF3xxZ07",
+    "created_at": 1798020323
+   }
+  }
+ ],
+ "GET /api/v1/tool/fp/token?filetype=1": [
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {
+    "token": "REDACTED_TOKEN",
+    "req_url": "https://fp.ps.netease.com/nrd-ugc/file/new/",
+    "ttl": 86400,
+    "max_size": 250000000
+   }
+  }
+ ],
+ "POST /api/v1/device/wake_on_lan/info": [
+  {
+   "code": 0,
+   "msg": "ok",
+   "data": {
+    "support_wol": false
+   }
+  }
+ ]
+}
