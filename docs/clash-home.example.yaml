@@ -1,0 +1,87 @@
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+external-controller: 127.0.0.1:9090
+
+dns:
+  enable: true
+  listen: 0.0.0.0:53
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+
+tun:
+  enable: true
+  stack: gvisor
+  auto-route: true
+  auto-detect-interface: true
+  dns-hijack:
+    - any:53
+
+proxies:
+  # 通过 Tailscale Funnel（HTTPS 443）进入 NAS 分流器
+  - name: home-funnel
+    type: vless
+    server: signal.example.com
+    port: 443
+    uuid: YOUR-VLESS-UUID
+    network: ws
+    tls: true
+    udp: true
+    servername: signal.example.com
+    client-fingerprint: chrome
+    # 可选：经机场节点中转（更慢，一般不需要）
+    # dialer-proxy: AIR
+    ws-opts:
+      path: /vless-ws
+      headers:
+        Host: signal.example.com
+
+  # 通过 Sakura Frp 国内 TCP 隧道（节点要求 HTTPS，故走 TLS）
+  - name: home-sakura
+    type: vless
+    server: YOUR-RELAY-HOST
+    port: 26126
+    uuid: YOUR-VLESS-UUID
+    network: ws
+    tls: true
+    udp: true
+    servername: signal.example.com
+    client-fingerprint: chrome
+    ws-opts:
+      path: /vless-ws
+      headers:
+        Host: signal.example.com
+
+  # 机场节点（从订阅里取；这里的 dialer-proxy 指向 AIR 组时使用）
+  # - name: B-xxx
+  #   type: vless
+  #   ...
+
+proxy-groups:
+  - name: AIR
+    type: url-test
+    url: http://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 50
+    lazy: true
+    proxies:
+      - B-node-1
+      - B-node-2
+
+  - name: HOME
+    type: select
+    proxies:
+      - home-funnel
+      - home-sakura
+      - DIRECT
+
+rules:
+  - IP-CIDR,192.168.0.103/32,HOME,no-resolve
+  - IP-CIDR,192.168.0.0/24,HOME,no-resolve
+  - IP-CIDR,100.99.214.89/32,HOME,no-resolve
+  - MATCH,DIRECT

@@ -1312,7 +1312,7 @@
    "msg": "ok",
    "data": {
     "signaling_server": "wss://sig-3303-a.nrd.nie.163.com/",
-    "token": "REDACTED_TOKEN",
+    "token": "hAPCcwvfYhHjdpvZePKDBAwtZDVPCDbF4NnOkcYnLJaxJ243AvdwrVBORSgKOMyFJaqLtZMQ1v7F747d6oIBmIJT2/DgsrA5Ub6ugmttilabzLaLZxeV8Rc1pW1R7PndWvA3ujZYLvJAzWecN5K79iI++nS9koItt+q1kV1807AYXDN7D9+qYRijbsEiScHhVnZA8M0zvISGruH/U8xkL31dJGspRl28p4w1JRrFiq/HBJC6zZw13crCKu2g75aLKgVlRbO2r7ig3ypg8RYCIRYvBgw3UYiVdEhw5y+ZkCtf66fgCst8bk9WpDUeNKEsKmzU0Xz+dba60wVMl8SSxts1oij9gx/iYjcNRDdDVm7zWW68rohSbOxdk3dzLzLGXgSRyE2P1Kd5hn1kdKUnWWPoGVDj6/a82hiTzQd+LVVyeru2PrtPtvt5rfI5wCyejD/HwPFZcufLpt0l5Kn4MmyNaRVZnj2st24NOLqS32F0SGA/duWoq1fhnOLIlAn57BcfVNrzyTISk8iqBiORKLg8nlCSXVpWWPs5MOmi+pDyq6ThUU2xhV9C15cLJcPO5mSt6Z0T8X4JdjE9oNhDPNl+n5OkrQsDIeq3ygJJL7K50YDPgAaPidztIrKLEHEtoZJJk1pYKCE7EoPxwiLVMwL1PUGrUdG7zZDschxGzZIF0U8VkvR/flaFfRBEZ2e+DwyekiHwyLCfok9GsQiZm3ygr6oks/BwxxJYThAmeDRvE+Mq+3PcPIKXoA7v293VxEzx2pLghmviNmkt+QMM3ep2CL8KS7ew0qMQ2tesE84zgvERQoNxv2iJl/022Tc4aIna7vTn8+2q/Kt0GChU+u4t4WzlwkaZtkI19aXwIRKvFpo4kPKNQbUtsLRyIRhbKZzAt/nPcBF+8jN6iCDySSV6+KgudUi38qweL3cINCNf+mt1vpokVXRzzFHUdPcB6srCCSwJQnT9rWhfwQkNWO4Ffp+HAvy3OSTK9ngaGZ7HUjAzzyYYsXLSXErcItgsaiYvjACmWLVPaVE1vD/b9j4GvxwZc8kjrlTIAleSBCVwCiP3QF06cffx5AhkhGXK8QuvGCXHDBIdu1uAwyNaGdDE1iH2RODYfY+FbHjvHTIlYx16HJkvU3+FMzoHEdGzduQPxLUsqr4BuCkvCcvwvEr1aLChkuSKsic5DdeDcQJK9JgfmC0WtJ8xYjHI6c5GYpfqFcvthECjofaUld5/fy6HG87ImkHhh0zTwsQWvaQro6PfXeb78ZtBrC4ptKT79h76bY06+rICvqNrKxnFPOhfBHuI0spnIedvYjbdBJMvNTS4Fa7cGPkU0+teWRqRb4dDx4BPhXhIE3JAlvYoVbm75dczAmcMaAheRu7bb6yMkoIY7OQEAmdRnaNbwi1oHiH5x4HTdt/jmJIWuW81mBqoK2kxy6Vj9VTHpB74lRkajKu+1FAflhCppG38QODoVpx4f6DrmhYCjvPPSakDMw==",
     "signaling_list": [
      "wss://sig-3303-a.nrd.nie.163.com/",
      "wss://sig-dcdn-3303-a.nrd.nie.163.com/",
@@ -1368,7 +1368,7 @@
    "code": 0,
    "msg": "ok",
    "data": {
-    "token": "REDACTED_TOKEN",
+    "token": "Policy HWXNsJzj3jAYc31jr87VyH4SAUk=:eyJ0aW1lc3RhbXAiOiAxNzk4NjUwMTYzLCAibWV0aG9kIjogIlBPU1QiLCAidXJsIjogImh0dHBzOi8vZnAucHMubmV0ZWFzZS5jb20vbnJkLXVnYy9maWxlL25ldy8iLCAiZnNpemVMaW1pdCI6IFswLCAyNTAwMDAwMDBdLCAidXJsUmV1c2UiOiB0cnVlLCAiaHR0cHMiOiB0cnVlLCAiZmlsZW5hbWUiOiB0cnVlLCAiZXh0IjogdHJ1ZSwgInVwbG9hZExpbWl0IjogNywgIm1pbWVMaW1pdCI6IFsiaW1hZ2UvcG5nIiwgImltYWdlL2dpZiIsICJpbWFnZS9qcGVnIiwgImltYWdlL2pwZyIsICJpbWFnZS9pY28iLCAiaW1hZ2UvYm1wIl0sICJ1aWQiOiAiYWViZ3ZlY3U0dWFrZXV4ZSIsICJyZXZpZXciOiAxfQ==",
     "req_url": "https://fp.ps.netease.com/nrd-ugc/file/new/",
     "ttl": 86400,
     "max_size": 250000000

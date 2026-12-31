@@ -1,0 +1,37 @@
+{
+  "log": { "loglevel": "warning" },
+  "inbounds": [
+    {
+      "listen": "127.0.0.1",
+      "port": 10001,
+      "protocol": "vless",
+      "settings": {
+        "clients": [{ "id": "YOUR-VLESS-UUID", "flow": "" }],
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "ws",
+        "security": "tls",
+        "tlsSettings": {
+          "certificates": [
+            {
+              "certificateFile": "/path/to/ts_cert.pem",
+              "keyFile": "/path/to/ts_key.pem"
+            }
+          ]
+        },
+        "wsSettings": { "path": "/vless-ws" }
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "direct",
+      "protocol": "freedom",
+      "settings": {
+        "redirect": "YOUR_PC_TAILSCALE_IP:0",
+        "finalRules": [{ "action": "allow" }]
+      }
+    }
+  ]
+}

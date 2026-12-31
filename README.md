@@ -89,7 +89,10 @@ uuyc-vip-unlock/
 ├─ android/
 │  └─ APK_PATCHES.md        改包步骤（host、验签、网络安全配置）
 ├─ docs/
-│  └─ PROTOCOL.md           信令/API 协议笔记
+│  ├─ PROTOCOL.md           信令/API 协议笔记
+│  ├─ REMOTE.md             外网访问（Clash TUN + VLESS + Funnel / Sakura / 直连）
+│  ├─ xray-config.example.json   Xray VLESS+WS+TLS 示例
+│  └─ clash-home.example.yaml    手机端 Clash 配置示例
 ├─ images/                  README 截图
 └─ LICENSE
 ```
@@ -155,6 +158,21 @@ adb reverse tcp:8445 tcp:8445
 
 打开 App → 设备列表显示在线 → 进入设备 → **进入桌面**，即可看到 PC 桌面并操作。
 远控中打开 操作 → 显示，可见 144 帧 / 原画 / 超清 / 高清 全部可选。
+
+## 外网访问（5G / 酒店 WiFi）
+
+服务端内置了分流器（8450）与手机端 Clash 配置端点，手机装 Clash Meta 后即可在任意网络远控：
+
+- 8450 mux：/clash-home.yaml 返回配置；/vless-ws 转给本地 Xray（mux 会对 Xray 再做一层 TLS）；
+  其余 WebSocket → 8444 信令，普通 HTTP → 8451 API。
+- 公网入口用 Tailscale Funnel（	ailscale funnel --bg --yes 8450）；
+  需要低延迟时可换成国内 TCP 隧道（如 Sakura Frp 的 TCP 隧道指向 Xray 的 10001，必须 TLS）。
+- 手机端 Clash TUN 规则把 PC 的候选网段（192.168.0.0/24、100.99.214.89）导向 HOME 组
+  （home-funnel / home-sakura / DIRECT）。
+- 完整拓扑、关键坑（control ack 的 iceServers 必须为空、Funnel 路径两次 TLS、
+  被控端重连 nudge、路由器隔离下用 PC 的 Tailscale IP 做 redirect 等）见 [docs/REMOTE.md](docs/REMOTE.md)。
+- 延迟/限制对比：Funnel 不限量但 400~800ms；Sakura 国内节点低延迟但免费账号限速 10 Mibit/s；
+  要「不限量 + 低延迟」需要家里公网直连（路由器端口转发）。
 
 ## 常见问题
 

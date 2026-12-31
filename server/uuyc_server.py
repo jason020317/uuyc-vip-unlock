@@ -104,18 +104,6 @@ if os.path.exists(HAR):
             CFG_TEMPLATE = d
             break
 print('room config template keys:', list(CFG_TEMPLATE.keys()), flush=True)
-if not CFG_TEMPLATE:
-    for (_m, _p), (_st, _t) in resp_map.items():
-        if _p not in ('/api/v1/room/create', '/api/v1/guest/room/create', '/api/v1/device/android_controllable'):
-            continue
-        try:
-            _d = json.loads(_t).get('data') or {}
-        except Exception:
-            continue
-        if isinstance(_d, dict) and _d.get('signaling_server'):
-            CFG_TEMPLATE = _d
-            break
-    print('room config template from resp_map:', list(CFG_TEMPLATE.keys()), flush=True)
 
 
 def build_room_config():
@@ -275,9 +263,8 @@ if os.path.exists(_sig_path):
             if len(parts) == 2 and parts[0] in ('GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'):
                 kk = parts[1]
             kk = kk.split('?')[0]
-            sv = v[0] if isinstance(v, list) and v else (v if isinstance(v, dict) else None)
-            if sv and sv.get('ts') and sv.get('sign'):
-                SIGNED[kk] = sv
+            if v and v[0].get('ts') and v[0].get('sign'):
+                SIGNED[kk] = v[0]
     except Exception as e:
         print('signed_responses load failed', e, flush=True)
 print('signed responses:', list(SIGNED.keys()), flush=True)
@@ -522,6 +509,8 @@ def make_room_info():
 
 
 CONNS = {}
+HOST_BUF = []
+LAST_CTL = {'ts': 0.0}
 
 
 def handle_ws(conn, addr, tls=False):
@@ -559,8 +548,19 @@ def handle_ws(conn, addr, tls=False):
 
         _ver = headers.get('streamer_version', '')
         conn_meta = {'sid': sid, 'wsend': wsend, 'is_host': _ver.startswith('V5'),
-                     'version': _ver, 'room_done': False, 'opened': time.time()}
+                     'version': _ver, 'room_done': False, 'opened': time.time(),
+                     'conn': conn}
         CONNS[sid] = conn_meta
+        if conn_meta['is_host'] and LAST_CTL['ts'] and time.time() - LAST_CTL['ts'] < 600:
+            for _m in list(CONNS.values()):
+                if not _m.get('is_host'):
+                    try:
+                        _c = _m.get('conn')
+                        if _c is not None:
+                            _c.shutdown(socket.SHUT_RDWR)
+                    except Exception:
+                        pass
+            log_ws({'ts': time.time(), 'event': 'host_reconnect_nudge', 'sid': sid})
 
         ws_send(conn, '0' + json.dumps({'sid': sid, 'upgrades': [], 'pingInterval': 25000,
                                         'pingTimeout': 20000, 'maxPayload': 1000000}))
@@ -578,6 +578,7 @@ def handle_ws(conn, addr, tls=False):
         guard_seen = False
         pending_targets = []
         pending_bc = None
+        buf_bin_left = 0
         while True:
             opcode, payload = ws_recv(conn)
             if opcode is None or opcode == 8:
@@ -588,6 +589,10 @@ def handle_ws(conn, addr, tls=False):
             if opcode == 10:
                 continue
             if opcode == 2:
+                if buf_bin_left > 0:
+                    HOST_BUF.append(('bin', payload))
+                    buf_bin_left -= 1
+                    continue
                 if pending_bc is not None:
                     for _m in pending_bc['targets']:
                         try:
@@ -599,6 +604,9 @@ def handle_ws(conn, addr, tls=False):
                                     'len': len(payload)})
                         except Exception:
                             pass
+                    if pending_bc.get('buffer'):
+                        HOST_BUF.append(('text', pending_bc['text']))
+                        HOST_BUF.append(('bin', payload))
                     pending_bc = None
                 for _m in pending_targets:
                     try:
@@ -644,6 +652,18 @@ def handle_ws(conn, addr, tls=False):
                     wsend(reply)
                     log_ws({'ts': time.time(), 'sid': sid, 'dir': 'out', 'text': reply})
                 conn_meta['room_done'] = True; conn_meta['room_done_ts'] = time.time()
+                if conn_meta.get('is_host') and HOST_BUF:
+                    for _kind, _data in list(HOST_BUF):
+                        try:
+                            if _kind == 'text':
+                                wsend(_data)
+                                log_ws({'ts': time.time(), 'sid': sid, 'dir': 'out', 'text': _data[:2000]})
+                            else:
+                                wsend(_data, 2)
+                                log_ws({'ts': time.time(), 'sid': sid, 'dir': 'out', 'opcode': 2, 'len': len(_data)})
+                        except Exception:
+                            pass
+                    del HOST_BUF[:]
                 if not conn_meta['is_host']:
                     _bc = '42["be-controlled",' + json.dumps(
                         {'capture_type': 4, 'ice_id': 'ice-1',
@@ -666,6 +686,7 @@ def handle_ws(conn, addr, tls=False):
             if ev == 'update_geo_ip':
                 continue
             if ev == 'control' and not conn_meta['is_host']:
+                LAST_CTL['ts'] = time.time()
                 _ac = arr[1] if len(arr) > 1 and isinstance(arr[1], dict) else {}
                 _res = {'client_id': 'clientId00000001', 'ice_id': 'ice-1',
                         'app_control_id': _ac.get('app_control_id', ''),
@@ -681,27 +702,35 @@ def handle_ws(conn, addr, tls=False):
                 _hs = [m for m in CONNS.values() if m.get('is_host') and m['sid'] != sid]
                 _hs.sort(key=lambda m: m.get('opened', 0), reverse=True)
                 _hosts = _hs[:1]
-                if _hosts:
-                    _bc = {'capture_type': 4, 'ice_id': 'ice-1',
-                           'client_id': 'clientId00000001',
-                           'app_control_id': _ac.get('app_control_id', ''),
-                           'streamer_data': _ac.get('streamer_data', ''),
-                           'app_data': {'_placeholder': True, 'num': 0},
-                           'controller_platform': 2}
-                    for _k in ('geo_exit_ip', 'geo_timezone'):
-                        if _k in _ac:
-                            _bc[_k] = _ac[_k]
-                    pending_bc = {'targets': _hosts,
-                                  'text': '451-["be-controlled",' + json.dumps(_bc) + ']'}
+                _bc = {'capture_type': 4, 'ice_id': 'ice-1',
+                       'client_id': 'clientId00000001',
+                       'app_control_id': _ac.get('app_control_id', ''),
+                       'streamer_data': _ac.get('streamer_data', ''),
+                       'app_data': {'_placeholder': True, 'num': 0},
+                       'controller_platform': 2}
+                for _k in ('geo_exit_ip', 'geo_timezone'):
+                    if _k in _ac:
+                        _bc[_k] = _ac[_k]
+                if not _hosts:
+                    del HOST_BUF[:]
+                pending_bc = {'targets': _hosts,
+                              'buffer': not _hosts,
+                              'text': '451-["be-controlled",' + json.dumps(_bc) + ']'}
                 continue
             # relay other events to the opposite role
             if ev == 'soac' and isinstance(arr[1], dict) and \
                     isinstance(arr[1].get('data'), dict) and arr[1]['data'].get('type') == 'guard':
                 continue
+            if ev == 'leave' and not conn_meta.get('is_host'):
+                continue
             _cands = [m for m in list(CONNS.values())
                       if m['sid'] != sid and (m.get('is_host') != conn_meta.get('is_host'))]
             _cands.sort(key=lambda m: m.get('opened', 0), reverse=True)
             _targets = _cands[:1]
+            if not _targets and not conn_meta.get('is_host'):
+                HOST_BUF.append(('text', text))
+                if nattach > 0:
+                    buf_bin_left = nattach
             for _m in _targets:
                 try:
                     _m['wsend'](text)
@@ -748,6 +777,103 @@ def serve_ws(port, ctx=None):
         threading.Thread(target=handle_ws, args=(c, addr, ctx is not None), daemon=True).start()
 
 
+def _pipe_sockets(a, b):
+    try:
+        while True:
+            d = a.recv(65536)
+            if not d:
+                break
+            b.sendall(d)
+    except Exception:
+        pass
+    finally:
+        try:
+            b.shutdown(socket.SHUT_WR)
+        except Exception:
+            pass
+
+
+def _mux_handle(c, addr, api_port, ws_port):
+    try:
+        peek = c.recv(4096, socket.MSG_PEEK)
+    except Exception:
+        try:
+            c.close()
+        except Exception:
+            pass
+        return
+    if not peek:
+        try:
+            c.close()
+        except Exception:
+            pass
+        return
+    try:
+        _first = peek.split(b"\r\n", 1)[0].decode("latin1", "ignore")
+        _parts = _first.split(' ')
+        _path = _parts[1] if len(_parts) > 1 else '/'
+    except Exception:
+        _path = '/'
+    _xp = int(os.environ.get('UUYC_XRAY_PORT', '10001'))
+    if _path.startswith('/clash-home.yaml'):
+        try:
+            _yd = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'clash-home.yaml'), 'rb').read()
+        except Exception:
+            _yd = b''
+        _hh = ('HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: %d\r\nConnection: close\r\n\r\n' % len(_yd)).encode()
+        try:
+            c.sendall(_hh + _yd)
+            try:
+                c.shutdown(socket.SHUT_WR)
+            except Exception:
+                pass
+            time.sleep(0.2)
+            c.close()
+        except Exception:
+            pass
+        return
+    if _path.startswith('/vless-ws'):
+        try:
+            _raw = socket.create_connection(('127.0.0.1', _xp), timeout=10)
+            _tctx = ssl.create_default_context()
+            _tctx.check_hostname = False
+            _tctx.verify_mode = ssl.CERT_NONE
+            _u = _tctx.wrap_socket(_raw, server_hostname='signal.example.com')
+        except Exception:
+            try:
+                c.close()
+            except Exception:
+                pass
+            return
+        threading.Thread(target=_pipe_sockets, args=(c, _u), daemon=True).start()
+        _pipe_sockets(_u, c)
+        return
+    if b'sec-websocket-key' in peek.lower():
+        handle_ws(c, addr, False)
+        return
+    try:
+        u = socket.create_connection(('127.0.0.1', api_port), timeout=10)
+    except Exception:
+        try:
+            c.close()
+        except Exception:
+            pass
+        return
+    threading.Thread(target=_pipe_sockets, args=(c, u), daemon=True).start()
+    _pipe_sockets(u, c)
+
+
+def serve_mux(port, api_port, ws_port):
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.bind(('0.0.0.0', port))
+    s.listen(64)
+    print('mux listening', port, 'api', api_port, 'ws', ws_port, flush=True)
+    while True:
+        c, addr = s.accept()
+        threading.Thread(target=_mux_handle, args=(c, addr, api_port, ws_port), daemon=True).start()
+
+
 def main():
     api_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     api_ctx.load_cert_chain(CERT, KEY)
@@ -767,6 +893,11 @@ def main():
     httpd.get_request = _logged_get
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     print('api listening', API_PORT, flush=True)
+    _plain = ThreadingHTTPServer(('127.0.0.1', int(os.environ.get('UUYC_PLAIN_API_PORT', '8451'))), ApiHandler)
+    threading.Thread(target=_plain.serve_forever, daemon=True).start()
+    print('plain api listening', _plain.server_address, flush=True)
+    threading.Thread(target=serve_mux, args=(int(os.environ.get('UUYC_MUX_PORT', '8450')),
+                                            _plain.server_address[1], WS_PORT), daemon=True).start()
     threading.Thread(target=serve_ws, args=(WS_PORT, None), daemon=True).start()
     threading.Thread(target=serve_ws, args=(WSS_PORT, api_ctx), daemon=True).start()
     while True:
