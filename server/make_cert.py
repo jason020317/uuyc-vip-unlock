@@ -22,6 +22,11 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
+if __package__:
+    from .private_io import write_private_file
+else:
+    from private_io import write_private_file
+
 OUT = os.path.dirname(os.path.abspath(__file__))
 DOMAINS = [
     'api.nrd.nie.163.com',
@@ -112,14 +117,11 @@ def generate(out_dir=OUT, force=False, days=825, ca_days=3650, extra_domains=(),
         .sign(ca_key, hashes.SHA256())
     )
     _save(paths['server_cert.pem'], cert.public_bytes(serialization.Encoding.PEM))
-    _save(paths['server_key.pem'], key.private_bytes(
+    write_private_file(paths['server_key.pem'], key.private_bytes(
         serialization.Encoding.PEM,
         serialization.PrivateFormat.TraditionalOpenSSL,
         serialization.NoEncryption()))
-    try:
-        os.chmod(paths['server_key.pem'], 0o600)
-    except OSError:
-        pass
+    print('wrote', paths['server_key.pem'])
     print('SAN:', ', '.join(domains + ['127.0.0.1', '::1']))
     print('done. import ca.pem into the Windows trusted root store (LocalMachine\\Root)')
     return True

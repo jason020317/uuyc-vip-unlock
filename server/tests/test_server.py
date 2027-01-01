@@ -665,8 +665,8 @@ class MuxE2E(unittest.TestCase):
 
     def test_clash_home_yaml(self):
         data = self._http('/clash-home.yaml')
-        self.assertIn(b'200 OK', data.split(b'\r\n', 1)[0])
-        self.assertIn(b'proxies:', data)
+        self.assertIn(b'404', data.split(b'\r\n', 1)[0])
+        self.assertNotIn(b'proxies:', data)
 
     def test_plain_http_api_through_mux(self):
         data = self._http('/api/v1/device/preferences', 'X-Param-PLAT: 2\r\n')

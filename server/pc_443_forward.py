@@ -8,23 +8,21 @@ import sys
 import threading
 
 import netutil
+from private_io import EventLog
 
 LISTEN = ('0.0.0.0', int(os.environ.get('UUYC_LISTEN_PORT', '443')))
 TARGET = (os.environ.get('UUYC_NAS_HOST', 'YOUR_NAS_TAILSCALE_IP'),
           int(os.environ.get('UUYC_API_PORT', '8443')))
-LOGF = os.environ.get('UUYC_FWD_LOG', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fwd443.log'))
-
-
-def log(msg):
-    netutil.log_line(LOGF, msg)
+LOG = EventLog(os.environ.get('UUYC_FWD_LOG',
+                              os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fwd443.log')))
 
 
 def handle(c, addr):
-    log('accept from %s' % (addr,))
+    LOG.event('accept')
     try:
         u = netutil.connect(TARGET[0], TARGET[1], timeout=10)
-    except OSError as e:
-        log('connect target fail %r' % (e,))
+    except OSError:
+        LOG.event('connect_error')
         try:
             c.close()
         except OSError:
@@ -42,8 +40,8 @@ def main():
     except OSError as e:
         print('cannot listen on %s:%d: %s (port 443 needs Administrator)' % (LISTEN[0], LISTEN[1], e))
         sys.exit(1)
-    log('%s -> %s' % (LISTEN, TARGET))
-    print('forwarding %s:%d -> %s:%d' % (LISTEN[0], LISTEN[1], TARGET[0], TARGET[1]), flush=True)
+    LOG.event('listening')
+    print('forwarder listening on port', LISTEN[1], flush=True)
     while True:
         c, a = s.accept()
         threading.Thread(target=handle, args=(c, a), daemon=True).start()

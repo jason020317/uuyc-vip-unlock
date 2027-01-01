@@ -49,7 +49,7 @@ def listen(lp, dp):
     except OSError as e:
         print('relay listen 127.0.0.1:%d failed: %s' % (lp, e))
         return
-    print('relay', lp, '->', NAS, dp, flush=True)
+    print('relay listening on port', lp, flush=True)
     while True:
         c, _ = s.accept()
         threading.Thread(target=handle, args=(c, dp), daemon=True).start()

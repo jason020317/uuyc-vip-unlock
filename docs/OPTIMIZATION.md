@@ -17,7 +17,7 @@
 
 | # | 问题 | 方案 |
 |---|---|---|
-| P1 | 每条 API 请求、每条 WS 消息都同步 `open()/write()/close()` 写日志，无轮转、无并发保护；信令热路径被磁盘 I/O 拖慢，日志无限增长 | 新增 `_LogSink`：`queue.Queue` + 后台写线程 + 批量 flush + 按大小轮转（`UUYC_LOG_MAX_BYTES`，默认 8 MiB，保留 2 份）；队列满时丢弃并计数，绝不阻塞热路径；`UUYC_LOG=0` 可关 |
+| P1 | 每条 API 请求、每条 WS 消息都同步 `open()/write()/close()` 写日志，无轮转、无并发保护；信令热路径被磁盘 I/O 拖慢，日志无限增长 | 新增 `AsyncEventLog`：有界队列 + 后台写线程 + 批量写入 + 按大小轮转（`UUYC_LOG_MAX_BYTES`，默认 8 MiB，保留 2 份）；只记录已知元数据，不回写凭据、正文或对端地址；队列满时丢弃并计数，绝不阻塞热路径；`UUYC_LOG=0` 可关 |
 | P2 | HTTP/1.1 长连接 + 无超时：空闲连接一直占着线程；`ThreadingHTTPServer.daemon_threads` 默认 False | `ApiHandler.timeout = 90`（空闲/慢客户端回收），服务端 `daemon_threads = True` |
 | P3 | HTTPS 的 TLS 握手在 `accept()` 主循环里同步做（`ctx.wrap_socket` + `do_handshake_on_connect=True`）：一个卡住的客户端就能让整个 API 停止接受新连接 | 自建 `TlsThreadingHTTPServer`：`process_request` 每连接起线程，线程内带 15 s 超时握手，再交给 handler；主循环只做 accept |
 | P4 | WSS（8445）同样在 accept 循环里 `wrap_socket` 握手，慢客户端会阻塞全部 WSS 建连 | 握手移入每连接线程，带超时；失败记日志并关 socket |
@@ -27,7 +27,7 @@
 | P8 | HTTP handler 未校验 `Content-Length`（非法值/超大值抛异常或吃内存）；客户端提前断开时 `wfile.write` 抛 `BrokenPipeError` 刷屏 | 长度非法回 400、超过 8 MiB 回 413 并关连接；写响应包 `OSError` 静默回收 |
 | P9 | 握手时与 HTTP 头同一 `recv` 到达的后续 WS 帧被丢弃（`data.split(...)[0]` 丢掉尾包） | 把 `\r\n\r\n` 之后的剩余字节交给 `WsReader` 预读缓冲 |
 | P10 | `_mux_handle` 的 `/vless-ws` 与普通 HTTP 管道转发完不关 socket（泄漏），TCP 未设 `NODELAY` | 新增 `_bridge(a, b)`：双向半关闭（`SHUT_WR`），异常时强制关闭两端唤醒对端，结束后两端都 `close()`；设置 `TCP_NODELAY` |
-| P11 | `/clash-home.yaml` 只读 `server/clash-home.yaml`，新克隆没有该文件时返回空 200 | 回退读 `docs/clash-home.example.yaml` |
+| P11 | `/clash-home.yaml` 只读 `server/clash-home.yaml`，新克隆没有该文件时返回空 200；原实现把本机配置匿名公开 | 默认关闭匿名下载并统一返回 404；仅在设置 `UUYC_CONFIG_TOKEN` 且请求头校验通过时读取本机配置，禁止缓存；示例文件不再用于在线接口 |
 | P12 | `main()` 缺证书直接 traceback；端口被占直接 traceback | 启动前检查证书并给出 `python make_cert.py` 提示；各监听端口绑定失败给出明确报错与退出码；启动时打印生效配置摘要 |
 
 ## 三、转发器（PC 侧）与脚本
@@ -36,7 +36,7 @@
 |---|---|---|
 | T1 | `pc_443_forward.py` 两个 pipe 线程各自不关闭 socket，连接结束后泄漏 fd；`pc_443_forward6.py` 任一方 EOF 就 `close()` 两端，会截断反方向尚未发完的数据 | 新增共享模块 `server/netutil.py`：`bridge()` 半关闭 + 异常联动清理 + `TCP_NODELAY` + `connect()/listen()` 封装；三个转发脚本统一改用它，重复代码去重 |
 | T2 | `pc_relay.py` 端口硬编码、目标主机占位符不校验直接 `getaddrinfo` 报错 | 端口对可用 `UUYC_RELAY_PAIRS` 配置；占位符主机启动即报错退出 |
-| T3 | 三个转发脚本 `bind` 失败直接 traceback；日志每行开关文件一次 | 绑定失败明确提示（443 需管理员）；日志走 `netutil.log_line`（模块级锁 + 整行写入） |
+| T3 | 三个转发脚本 `bind` 失败直接 traceback；日志每行开关文件一次 | 绑定失败明确提示（443 需管理员）；转发器改用 `private_io.EventLog`，只记录事件类型，不写对端地址、目标主机或异常原文 |
 | T4 | `make_cert.py` 用已弃用的 `datetime.utcnow()`；无法自定义输出目录/有效期/额外域名；重复运行覆盖全部证书 | `generate(out_dir, force, days, ca_days, extra_domains, key_size)` 函数化 + argparse；默认已存在则跳过，`--force` 才覆盖；私钥权限 0600；SAN 追加 `--domain` |
 | T5 | `start_forwarders.bat` 里 Python 路径/域名写死在文件顶部的占位符；python 不存在时静默失败 | 支持 `UUYC_PYTHON`、`UUYC_SIGNAL_URL` 环境变量覆盖；启动前校验 python 存在，失败给出明确提示；其余流程（起 server → xray → 443 转发 → 重启 GameViewerService）不变 |
 

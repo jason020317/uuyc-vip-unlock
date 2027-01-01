@@ -81,13 +81,14 @@
 uuyc-vip-unlock/
 ├─ server/
 │  ├─ uuyc_server.py        主服务：mock API + Socket.IO 信令中继
+│  ├─ private_io.py         本地诊断日志与私有文件写入（共享模块）
 │  ├─ netutil.py            转发器共享：TCP 半关闭中继 bridge()/listen()/connect()
 │  ├─ pc_relay.py           adb reverse 端口 → NAS 的 TCP 中继 (8443/8444/8445)
 │  ├─ pc_443_forward.py     PC 本机 443 → NAS 8443 转发 (IPv4)
 │  ├─ pc_443_forward6.py    同上，IPv6
 │  ├─ make_cert.py          生成 CA + 服务器证书（SAN 含 4 个 API 域名）
 │  ├─ start_forwarders.bat  全 PC 单机模式开机自启
-│  ├─ tests/test_server.py  unittest：解锁逻辑 / 签名回放 / WS 帧 / HTTP·TLS·WS·mux 端到端
+│  ├─ tests/                unittest：解锁、签名回放、帧与端到端测试；test_private_io.py 隐私回归
 │  └─ data/                 官方抓包回放数据（已脱敏）
 │     ├─ replay.json        HAR 精简（resp_map / user_info / configures）
 │     ├─ win_responses.json PC 服务端官方响应
@@ -175,7 +176,7 @@ adb reverse tcp:8445 tcp:8445
 
 服务端内置了分流器（8450）与手机端 Clash 配置端点，手机装 Clash Meta 后即可在任意网络远控：
 
-- 8450 mux：/clash-home.yaml 返回配置；/vless-ws 转给本地 Xray（mux 会对 Xray 再做一层 TLS）；
+- 8450 mux：`/clash-home.yaml` 默认关闭匿名下载（见下方安全说明）；/vless-ws 转给本地 Xray（mux 会对 Xray 再做一层 TLS）；
   其余 WebSocket → 8444 信令，普通 HTTP → 8451 API。
 - 公网入口用 Tailscale Funnel（`tailscale funnel --bg --yes 8450`）；
   需要低延迟时可换成国内 TCP 隧道（如 Sakura Frp 的 TCP 隧道指向 Xray 的 10001，必须 TLS）。
@@ -222,7 +223,7 @@ Python 路径与信号域名可用环境变量 `UUYC_PYTHON` / `UUYC_FUNNEL_HOST
   （此时不带签名头）。权威解锁口径以 preferences 为准。
 - **room/create 模板回退**：没有本地 HAR 时从 `replay.json` 的 `android_controllable` 取完整 RoomConfig
   （含 token、`ws_connect_timeout_ms` 等），不再只返回 4 个字段。
-- **稳定性/性能**：日志改异步队列 + 大小轮转（`UUYC_LOG=0` 可关）；HTTP/WS 设空闲超时；
+- **稳定性/性能**：日志改有界队列 + 后台线程 + 大小轮转（`UUYC_LOG=0` 可关，只记录已知元数据）；HTTP/WS 设空闲超时；
   TLS 握手移出 accept 主循环（HTTPS 与 WSS 都不再被慢客户端卡住）；WS 支持分片重组、交错控制帧、
   快速解掩码、帧长上限；`CONNS/HOST_BUF/LAST_CTL` 加锁；HTTP 校验 `Content-Length`（400/413）。
 - **转发器**：新增 `netutil.py`，`pc_443_forward.py` / `pc_443_forward6.py` / `pc_relay.py` 统一改为
@@ -247,10 +248,23 @@ Python 路径与信号域名可用环境变量 `UUYC_PYTHON` / `UUYC_FUNNEL_HOST
 | `UUYC_PC_DEVICE_PREFS` | 1 | PC 设备级 preferences 返回 device_preferences+features |
 | `UUYC_UNLOCK_SIGNED_ENTITLEMENTS` | 0 | PC 也返回解锁后的 entitlements（无签名头） |
 | `UUYC_LOG` / `UUYC_LOG_MAX_BYTES` | 1 / 8388608 | 请求与信令日志、单个日志轮转阈值 |
+| `UUYC_CONFIG_TOKEN` | 未设置（关闭） | `/clash-home.yaml` 下载令牌，至少 32 位字母、数字、`_` 或 `-` |
 | `UUYC_WS_IDLE_TIMEOUT` / `UUYC_MAX_WS_FRAME` | 75 / 8388608 | WS 空闲回收秒数、单帧/单消息字节上限 |
 | `UUYC_MAX_BODY_BYTES` / `UUYC_HTTP_IDLE_TIMEOUT` | 8388608 / 90 | API 请求体上限、HTTP 空闲秒数 |
 | `UUYC_NAS_HOST` / `UUYC_RELAY_PAIRS` | 占位 / `8443:8443,8444:8444,8445:8445` | 转发器目标主机、pc_relay 端口对 |
 | `UUYC_PYTHON` / `UUYC_FUNNEL_HOST` | 占位 | start_forwarders.bat 用 |
+
+## 日志与本地文件安全
+
+**兼容性变更：`/clash-home.yaml` 不再公开提供本机配置。** 原匿名订阅会返回 404。建议通过受信任的方式在本地导入配置。若旧地址曾开放到公网，请更换配置中可能已经泄露的凭据。
+
+仅在可信 HTTPS 入口后使用配置下载。服务端未设置 `UUYC_CONFIG_TOKEN` 时默认关闭；令牌需为至少 32 个随机字符（字母、数字、`_` 或 `-`）。仅接受精确路径的 GET 请求和单个 `Authorization: Bearer <令牌>` 请求头。不要把令牌放在 URL 中；不支持自定义请求头的客户端请使用本地导入。该令牌只保护配置下载，不保护其他接口。
+
+- `requests.log`、`ws.log`、`fwd443.log`、`fwd443v6.log` 的新记录采用 JSON Lines。只写时间、事件、HTTP 方法和状态码、帧方向、类型、字节数及 TLS 标记，不写请求路径、请求头、正文、消息内容、会话 ID 或对端地址。每个日志按 8 MiB 轮转，保留两份备份；写失败时提示一次，不打印原始异常。**旧日志不会自动脱敏**，分享前请检查历史文件及备份。
+- 私钥先写入同目录临时文件再原子替换。POSIX 系统新建的日志和私钥仅文件所有者可访问；Windows 请检查目录的访问控制列表。更新脚本时保留同目录的 `private_io.py`。
+- 原始抓包、私钥、本机配置与日志备份不应提交到 Git。`.gitignore` 不影响已跟踪文件，也不会清除历史记录。若曾公开真实凭据，请及时撤销或更换。
+
+在仓库根目录运行 `python -m unittest discover -s server/tests -v`。隐私回归使用标准库、临时目录和内存中的模拟连接，无需外部服务。
 
 ## 说明
 
