@@ -12,6 +12,10 @@
 
 ![远控操作面板](images/02-control-panel.png)
 
+远控「操作 → 显示」：帧率 144 帧、自定义码率 400 Mbps 可选（服务端放开 preferences 限制后）：
+
+![画质与帧率设置](images/03-display-144fps.png)
+
 ## 解锁了什么（VIP 权益）
 
 客户端从 `GET /api/v1/device/<device_id>/preferences` 的 `features.*.periods[].limit` 读取会员限制。
@@ -173,6 +177,14 @@ adb reverse tcp:8445 tcp:8445
   被控端重连 nudge、路由器隔离下用 PC 的 Tailscale IP 做 redirect 等）见 [docs/REMOTE.md](docs/REMOTE.md)。
 - 延迟/限制对比：Funnel 不限量但 400~800ms；Sakura 国内节点低延迟但免费账号限速 10 Mibit/s；
   要「不限量 + 低延迟」需要家里公网直连（路由器端口转发）。
+
+
+### 全 PC 单机模式（一台电脑 + 一台手机）
+
+不需要 NAS：uuyc_server.py、Xray 都可以直接跑在 Windows PC 上，PC 的 Tailscale Funnel 把 8450 暴露为
+https://<pc-node>.<tailnet>.ts.net/（需要 	ailscale funnel --bg --yes 8450）。
+手机改包 APK 和 Clash 配置里的地址都填这个域名即可，详见 [docs/REMOTE.md](docs/REMOTE.md) 的「全 PC 单机模式」。
+开机自启用 server/start_forwarders.bat（起 server → Xray → 443 转发 → 重启 GameViewerService）。
 
 ## 常见问题
 

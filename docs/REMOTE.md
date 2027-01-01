@@ -80,3 +80,27 @@ PC GameViewer 被控端
 | 家里公网直连（路由器端口转发） | 20~50ms | 无限量；需要路由器后台权限 |
 
 免费方案里「不限量 + 低延迟」只能靠家里公网直连（路由器端口转发）；UPnP 关闭且无公网 IPv6 时无解。
+\n
+## 全 PC 单机模式（一台电脑 + 一台手机，不需要 NAS）
+
+mock API、信令、mux、Xray 全部跑在 PC 上，用 PC 自己的 Tailscale Funnel 把 8450 暴露成公网 HTTPS。
+
+1. 电脑装 Tailscale 并登录同一 tailnet，开 Funnel：
+   `powershell
+   tailscale funnel --bg --yes 8450
+   `
+   得到 https://<pc-node>.<tailnet>.ts.net/（实测：win-pc-new.tail75ca0a.ts.net）。
+2. PC 上运行 uuyc_server.py，环境变量：
+   `powershell
+   set UUYC_BASE=<工程根目录>
+   set UUYC_SIGNAL_URL=wss://<pc-node>.<tailnet>.ts.net/
+   `
+3. 下载 Xray（Xray-windows-64.zip），配置见 xray-config.pc.example.json
+   （VLESS+WS+TLS 监听 127.0.0.1:10001，路径 /vless-ws；freedom 出站直接拨号，不需要 redirect）。
+4. 443 转发 pc_443_forward.py / pc_443_forward6.py 的目标改成 127.0.0.1:8443
+   （PC 被控端 hosts 命中 127.0.0.1 后进本机 API）。
+5. 手机端：改包 APK 的 API 主机 = <pc-node>.<tailnet>.ts.net（3 处 const-string）；
+   Clash 配置里 home-funnel 的 server / servername 也是它；配置订阅 URL 填
+   https://<pc-node>.<tailnet>.ts.net/clash-home.yaml。
+6. 开机自启：计划任务运行 server/start_forwarders.bat
+   （按顺序起 server → Xray → 443 转发 → 重启 GameViewerService）。
