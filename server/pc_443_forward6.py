@@ -8,28 +8,26 @@ import sys
 import threading
 
 import netutil
+from private_io import EventLog
 
 PORT = int(os.environ.get('UUYC_LISTEN_PORT', '443'))
 UP = (os.environ.get('UUYC_NAS_HOST', 'YOUR_NAS_TAILSCALE_IP'),
       int(os.environ.get('UUYC_API_PORT', '8443')))
-LOG = os.environ.get('UUYC_FWD6_LOG', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fwd443v6.log'))
-
-
-def log(m):
-    netutil.log_line(LOG, m)
+LOG = EventLog(os.environ.get('UUYC_FWD6_LOG',
+                              os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fwd443v6.log')))
 
 
 def handle(c, addr):
     try:
         u = netutil.connect(UP[0], UP[1], timeout=10)
-    except OSError as e:
-        log('v6 connect fail %r %r' % (addr, e))
+    except OSError:
+        LOG.event('connect_error')
         try:
             c.close()
         except OSError:
             pass
         return
-    log('v6 accept %r' % (addr,))
+    LOG.event('accept')
     netutil.bridge(c, u)
 
 
@@ -42,8 +40,8 @@ def main():
     except OSError as e:
         print('cannot listen on [::]:%d: %s (port 443 needs Administrator)' % (PORT, e))
         sys.exit(1)
-    log('listening ::%d' % PORT)
-    print('forwarding [::]:%d -> %s:%d' % (PORT, UP[0], UP[1]), flush=True)
+    LOG.event('listening')
+    print('IPv6 forwarder listening on port', PORT, flush=True)
     while True:
         c, addr = s.accept()
         threading.Thread(target=handle, args=(c, addr), daemon=True).start()

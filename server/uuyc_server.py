@@ -21,7 +21,7 @@ import hashlib
 import hmac
 import json
 import os
-import queue
+import re
 import socket
 import ssl
 import struct
@@ -30,6 +30,11 @@ import threading
 import time
 import urllib.parse
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+
+if __package__:
+    from .private_io import AsyncEventLog, write_private_file
+else:
+    from private_io import AsyncEventLog, write_private_file
 
 # --------------------------------------------------------------------------- paths
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -95,7 +100,6 @@ FPS_LIST = sorted(set(_env_csv('UUYC_FPS_LIST', '30,60,90,144', int)))
 EXPIRE_DAYS = _env_int('UUYC_EXPIRE_DAYS', 365)
 PC_DEVICE_PREFS = _env_flag('UUYC_PC_DEVICE_PREFS', True)
 UNLOCK_SIGNED_ENTITLEMENTS = _env_flag('UUYC_UNLOCK_SIGNED_ENTITLEMENTS', False)
-LOG_ENABLED = _env_flag('UUYC_LOG', True)
 LOG_MAX_BYTES = _env_int('UUYC_LOG_MAX_BYTES', 8 * 1024 * 1024)
 WS_IDLE_TIMEOUT = _env_int('UUYC_WS_IDLE_TIMEOUT', 75)
 WS_HANDSHAKE_TIMEOUT = _env_int('UUYC_WS_HANDSHAKE_TIMEOUT', 15)
@@ -308,7 +312,7 @@ if not CFG_TEMPLATE:
         if isinstance(d, dict) and d.get('signaling_server') and d.get('token'):
             CFG_TEMPLATE = d
             break
-print('room config template keys:', list(CFG_TEMPLATE.keys()), flush=True)
+print('room config template keys:', len(CFG_TEMPLATE), flush=True)
 
 
 def build_room_config():
@@ -406,7 +410,7 @@ for _r in WIN_RESP.get('/api/v1/tool/configures_with_version', []):
         merge_config_map(_r.get('data'))
     except Exception:
         pass
-print('config map keys:', list(CONFIG_MAP.keys()), flush=True)
+print('config map keys:', len(CONFIG_MAP), flush=True)
 
 
 # ---------- PC UI captured responses ----------
@@ -464,7 +468,7 @@ def load_signed(raw):
 
 SIGNED = load_signed(_read_json(os.path.join(DATA_DIR, 'signed_responses.json'), {}) or {})
 if SIGNED:
-    print('signed responses:', sorted(SIGNED.keys()), flush=True)
+    print('signed responses:', len(SIGNED), flush=True)
 else:
     print('signed responses: none loaded', flush=True)
 
@@ -629,119 +633,8 @@ def override(method, path, body_text, plat=''):
 
 
 # --------------------------------------------------------------------------- logging
-class _LogSink:
-    """Non-blocking, size-rotated JSONL log sink.
-
-    The signaling hot path never touches the disk directly: lines go to a bounded
-    queue and one background thread writes them in batches. When the queue is
-    full (disk stalled) lines are dropped and counted instead of blocking.
-    """
-
-    def __init__(self, path, enabled=True, max_bytes=8 * 1024 * 1024, backups=2):
-        self.path = path
-        self.enabled = enabled
-        self.max_bytes = max_bytes
-        self.backups = backups
-        self._q = queue.Queue(maxsize=20000)
-        self._thread = None
-        self._start_lock = threading.Lock()
-        self.dropped = 0
-
-    def _ensure(self):
-        if self._thread is None:
-            with self._start_lock:
-                if self._thread is None:
-                    t = threading.Thread(target=self._run, name='log:' + os.path.basename(self.path),
-                                         daemon=True)
-                    self._thread = t
-                    t.start()
-
-    def log(self, obj):
-        if not self.enabled:
-            return
-        line = obj if isinstance(obj, str) else json.dumps(obj, ensure_ascii=False, default=str)
-        self._ensure()
-        try:
-            self._q.put_nowait(line)
-        except queue.Full:
-            self.dropped += 1
-
-    def flush(self, timeout=2.0):
-        if not self.enabled:
-            return True
-        end = time.time() + timeout
-        while time.time() < end:
-            if self._q.unfinished_tasks == 0:
-                return True
-            time.sleep(0.01)
-        return self._q.unfinished_tasks == 0
-
-    def _rotate(self):
-        for i in range(self.backups - 1, 0, -1):
-            src = '%s.%d' % (self.path, i)
-            dst = '%s.%d' % (self.path, i + 1)
-            if os.path.exists(src):
-                try:
-                    os.replace(src, dst)
-                except OSError:
-                    pass
-        if os.path.exists(self.path):
-            try:
-                os.replace(self.path, self.path + '.1')
-            except OSError:
-                pass
-
-    def _run(self):
-        f = None
-        size = 0
-        while True:
-            try:
-                line = self._q.get()
-            except Exception:
-                continue
-            batch = [line]
-            while len(batch) < 256:
-                try:
-                    batch.append(self._q.get_nowait())
-                except queue.Empty:
-                    break
-            try:
-                data = ('\n'.join(batch) + '\n').encode('utf-8')
-                if f is None:
-                    f = open(self.path, 'ab')
-                    size = os.fstat(f.fileno()).st_size
-                if self.max_bytes > 0 and size > 0 and size + len(data) > self.max_bytes:
-                    f.close()
-                    f = None
-                    self._rotate()
-                    f = open(self.path, 'ab')
-                    size = 0
-                if f is not None:
-                    f.write(data)
-                    f.flush()
-                    size += len(data)
-            except Exception:
-                try:
-                    if f is not None:
-                        f.close()
-                except Exception:
-                    pass
-                f = None
-                time.sleep(0.5)
-            finally:
-                for _ in batch:
-                    try:
-                        self._q.task_done()
-                    except Exception:
-                        pass
-
-
-REQ_LOG = _LogSink(LOG_REQ, enabled=LOG_ENABLED, max_bytes=LOG_MAX_BYTES)
-WS_LOG = _LogSink(LOG_WS, enabled=LOG_ENABLED, max_bytes=LOG_MAX_BYTES)
-
-
-def log_ws(obj):
-    WS_LOG.log(obj)
+REQ_LOG = AsyncEventLog(LOG_REQ, max_bytes=LOG_MAX_BYTES)
+WS_LOG = AsyncEventLog(LOG_WS, max_bytes=LOG_MAX_BYTES)
 
 
 # --------------------------------------------------------------------------- HTTP API
@@ -780,12 +673,6 @@ class ApiHandler(BaseHTTPRequestHandler):
             return
         body = self.rfile.read(length) if length else b''
         bt = body.decode('utf-8', 'ignore')
-        try:
-            REQ_LOG.log({'ts': time.strftime('%H:%M:%S'), 'method': self.command,
-                         'path': self.path, 'headers': dict(self.headers),
-                         'body': bt[:2000]})
-        except Exception:
-            pass
         path = urllib.parse.urlparse(self.path).path
         plat = self.headers.get('X-Param-PLAT', '')
         sig = SIGNED.get(path) if str(plat) == '1' else None
@@ -806,6 +693,7 @@ class ApiHandler(BaseHTTPRequestHandler):
                 status, text = resp_map.get((self.command, path),
                                             (200, json.dumps({'code': 0, 'msg': 'ok', 'data': {}})))
         data = text.encode('utf-8')
+        REQ_LOG.request(self.command, len(body), status)
         try:
             self.send_response(status)
             self.send_header('Content-Type', 'application/json; charset=utf-8')
@@ -884,7 +772,7 @@ class TlsThreadingHTTPServer(ThreadingHTTPServer):
             tls = self.ssl_ctx.wrap_socket(sock, server_side=True)
             tls.settimeout(HTTP_IDLE_TIMEOUT)
         except Exception as e:
-            print('api tls err', addr, repr(e), flush=True)
+            REQ_LOG.event('tls_error')
             try:
                 if tls is not None:
                     tls.close()
@@ -974,6 +862,7 @@ class WsReader:
                 payload = _unmask(payload, mask)
             if opcode >= 8:
                 # control frames may be interleaved between fragments; never touch fragment state
+                WS_LOG.frame('in', opcode, len(payload))
                 return opcode, payload
             if opcode == 0:
                 if self._frag_op is None:
@@ -987,6 +876,7 @@ class WsReader:
                     self._frag_op = None
                     self._frag_parts = []
                     self._frag_len = 0
+                    WS_LOG.frame('in', op, len(data))
                     return op, data
                 continue
             if opcode not in (1, 2):
@@ -998,6 +888,7 @@ class WsReader:
                 if self._frag_len > MAX_WS_FRAME:
                     raise WsProtocolError('message too large')
                 continue
+            WS_LOG.frame('in', opcode, len(payload))
             return opcode, payload
 
 
@@ -1021,6 +912,7 @@ def ws_send(conn, payload, opcode=1):
     else:
         hdr += bytes([127]) + struct.pack('>Q', n)
     conn.sendall(hdr + payload)
+    WS_LOG.frame('out', opcode, n)
 
 
 _STREAMER_CAP = json.dumps({
@@ -1104,17 +996,13 @@ def handle_ws(conn, addr, tls=False):
                 headers[k.strip().lower()] = v.strip()
         key = headers.get('sec-websocket-key')
         if not key:
-            log_ws({'ts': time.time(), 'event': 'no_ws_key', 'addr': str(addr),
-                    'head': head[:400]})
+            WS_LOG.event('no_ws_key', tls=tls)
             return
         accept = base64.b64encode(hashlib.sha1((key + WS_GUID).encode()).digest()).decode()
         conn.sendall(('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n'
                       'Connection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n').encode())
         conn.settimeout(WS_IDLE_TIMEOUT)
-        log_ws({'ts': time.time(), 'event': 'open', 'sid': sid,
-                'addr': str(addr), 'tls': tls,
-                'path': head.split('\r\n')[0],
-                'headers': {k: v[:200] for k, v in headers.items()}})
+        WS_LOG.event('open', tls=tls)
         send_lock = threading.Lock()
 
         def wsend(_data, _opcode=1):
@@ -1139,7 +1027,6 @@ def handle_ws(conn, addr, tls=False):
                         _c.shutdown(socket.SHUT_RDWR)
                 except Exception:
                     pass
-            log_ws({'ts': time.time(), 'event': 'host_reconnect_nudge', 'sid': sid})
 
         ws_send(conn, '0' + json.dumps({'sid': sid, 'upgrades': [], 'pingInterval': 25000,
                                         'pingTimeout': 20000, 'maxPayload': 1000000}))
@@ -1148,7 +1035,6 @@ def handle_ws(conn, addr, tls=False):
             while not stop_evt.wait(25.0):
                 try:
                     wsend('2')
-                    log_ws({'ts': time.time(), 'sid': sid, 'dir': 'out', 'text': '2'})
                 except Exception:
                     break
 
@@ -1161,10 +1047,10 @@ def handle_ws(conn, addr, tls=False):
             try:
                 opcode, payload = reader.recv()
             except (TimeoutError, socket.timeout):
-                log_ws({'ts': time.time(), 'sid': sid, 'event': 'idle_timeout'})
+                WS_LOG.event('idle_timeout')
                 break
-            except (ConnectionError, WsProtocolError, OSError) as e:
-                log_ws({'ts': time.time(), 'sid': sid, 'event': 'ws_closed', 'reason': repr(e)})
+            except (ConnectionError, WsProtocolError, OSError):
+                WS_LOG.event('ws_closed')
                 break
             if opcode == 8:
                 break
@@ -1187,10 +1073,6 @@ def handle_ws(conn, addr, tls=False):
                         try:
                             _m['wsend'](pending_bc['text'])
                             _m['wsend'](payload, 2)
-                            log_ws({'ts': time.time(), 'sid': _m['sid'], 'dir': 'out',
-                                    'text': pending_bc['text'][:500]})
-                            log_ws({'ts': time.time(), 'sid': _m['sid'], 'dir': 'out', 'opcode': 2,
-                                    'len': len(payload)})
                         except Exception:
                             pass
                     if pending_bc.get('buffer'):
@@ -1201,20 +1083,15 @@ def handle_ws(conn, addr, tls=False):
                 for _m in pending_targets:
                     try:
                         _m['wsend'](payload, 2)
-                        log_ws({'ts': time.time(), 'sid': _m['sid'], 'dir': 'out', 'opcode': 2,
-                                'len': len(payload)})
                     except Exception:
                         pass
                 continue
             text = payload.decode('utf-8', 'ignore')
-            log_ws({'ts': time.time(), 'sid': sid, 'dir': 'in', 'opcode': opcode,
-                    'text': text[:2000]})
             if text.startswith('2'):
                 wsend('3')
                 continue
             if text.startswith('40'):
                 wsend('40' + json.dumps({'sid': sid}))
-                log_ws({'ts': time.time(), 'sid': sid, 'dir': 'out', 'text': '40'})
                 continue
             if text == '41':
                 break
@@ -1240,7 +1117,6 @@ def handle_ws(conn, addr, tls=False):
                 if ack_id:
                     reply = '43' + ack_id + json.dumps([make_room_info()])
                     wsend(reply)
-                    log_ws({'ts': time.time(), 'sid': sid, 'dir': 'out', 'text': reply})
                 conn_meta['room_done'] = True
                 conn_meta['room_done_ts'] = time.time()
                 if conn_meta.get('is_host'):
@@ -1251,12 +1127,8 @@ def handle_ws(conn, addr, tls=False):
                         try:
                             if _kind == 'text':
                                 wsend(_data)
-                                log_ws({'ts': time.time(), 'sid': sid, 'dir': 'out',
-                                        'text': _data[:2000]})
                             else:
                                 wsend(_data, 2)
-                                log_ws({'ts': time.time(), 'sid': sid, 'dir': 'out', 'opcode': 2,
-                                        'len': len(_data)})
                         except Exception:
                             pass
                 else:
@@ -1266,7 +1138,6 @@ def handle_ws(conn, addr, tls=False):
                     for _m in _latest_hosts(exclude_sid=sid, only_one=False):
                         try:
                             _m['wsend'](_bc)
-                            log_ws({'ts': time.time(), 'sid': _m['sid'], 'dir': 'out', 'text': _bc})
                         except Exception:
                             pass
                 continue
@@ -1275,7 +1146,6 @@ def handle_ws(conn, addr, tls=False):
                     reply = '43' + ack_id + json.dumps(
                         ['success', {'reconnect_key': 'mockkey_' + base64.b16encode(os.urandom(8)).decode()}])
                     wsend(reply)
-                    log_ws({'ts': time.time(), 'sid': sid, 'dir': 'out', 'text': reply})
                 continue
             if ev == 'update_geo_ip':
                 continue
@@ -1293,7 +1163,6 @@ def handle_ws(conn, addr, tls=False):
                 if ack_id:
                     reply = '43' + ack_id + json.dumps(['success', _res])
                     wsend(reply)
-                    log_ws({'ts': time.time(), 'sid': sid, 'dir': 'out', 'text': reply})
                 _hosts = _latest_hosts(exclude_sid=sid, only_one=True)
                 _bc = {'capture_type': 4, 'ice_id': 'ice-1',
                        'client_id': 'clientId00000001',
@@ -1331,7 +1200,6 @@ def handle_ws(conn, addr, tls=False):
             for _m in _targets:
                 try:
                     _m['wsend'](text)
-                    log_ws({'ts': time.time(), 'sid': _m['sid'], 'dir': 'out', 'text': text[:2000]})
                 except Exception:
                     pass
             if nattach > 0:
@@ -1339,11 +1207,10 @@ def handle_ws(conn, addr, tls=False):
             if ack_id:
                 reply = '43' + ack_id + json.dumps(['success'])
                 wsend(reply)
-                log_ws({'ts': time.time(), 'sid': sid, 'dir': 'out', 'text': reply})
         stop_evt.set()
-        log_ws({'ts': time.time(), 'sid': sid, 'event': 'close'})
-    except Exception as e:
-        log_ws({'ts': time.time(), 'event': 'error', 'error': repr(e)})
+        WS_LOG.event('close')
+    except Exception:
+        WS_LOG.event('error')
     finally:
         stop_evt.set()
         try:
@@ -1371,8 +1238,8 @@ def _ws_conn_thread(c, addr, ctx, tls):
             c.settimeout(WS_HANDSHAKE_TIMEOUT)
             c = ctx.wrap_socket(c, server_side=True)
         handle_ws(c, addr, tls)
-    except Exception as e:
-        log_ws({'ts': time.time(), 'event': 'tls_error', 'reason': repr(e)})
+    except Exception:
+        WS_LOG.event('tls_error')
         try:
             c.close()
         except Exception:
@@ -1391,7 +1258,7 @@ def _accept_ws_loop(s, ctx=None):
             c.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         except OSError:
             pass
-        log_ws({'ts': time.time(), 'event': 'accept', 'addr': str(addr), 'tls': tls})
+        WS_LOG.event('accept', tls=tls)
         threading.Thread(target=_ws_conn_thread, args=(c, addr, ctx, tls),
                          name='ws-conn', daemon=True).start()
 
@@ -1444,15 +1311,45 @@ def _bridge(a, b):
             pass
 
 
-def _clash_home_yaml():
-    for p in (os.path.join(HERE, 'clash-home.yaml'),
-              os.path.join(BASE, 'docs', 'clash-home.example.yaml')):
-        try:
-            with open(p, 'rb') as f:
-                return f.read()
-        except OSError:
-            continue
-    return b''
+class _PrivateConfigHandler(BaseHTTPRequestHandler):
+    """Local settings may contain credentials. Do not publish them by default."""
+
+    route = '/clash-home.yaml'
+    config_file = os.path.join(HERE, 'clash-home.yaml')
+
+    def log_message(self, fmt, *args):
+        # Don't log URLs or malformed headers on rejected requests.
+        pass
+
+    def _authorized(self):
+        expected = os.environ.get('UUYC_CONFIG_TOKEN', '')
+        if not re.fullmatch(r'[A-Za-z0-9_-]{32,}', expected):
+            return False
+        values = self.headers.get_all('Authorization', [])
+        if len(values) != 1:
+            return False
+        scheme, _, token = str(values[0]).partition(' ')
+        return (scheme.lower() == 'bearer' and token.isascii()
+                and hmac.compare_digest(token, expected))
+
+    def do_GET(self):
+        data = b''
+        if self.path == self.route and self._authorized():
+            try:
+                with open(self.config_file, 'rb') as f:
+                    data = f.read()
+            except OSError:
+                pass
+
+        # Don't reveal whether the file exists to an unauthenticated caller.
+        self.send_response_only(200 if data else 404)
+        self.send_header('Content-Type', 'text/plain; charset=utf-8')
+        self.send_header('Cache-Control', 'private, no-store')
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Connection', 'close')
+        self.end_headers()
+        if data:
+            self.wfile.write(data)
 
 
 def _mux_handle(c, addr, api_port, ws_port):
@@ -1470,17 +1367,12 @@ def _mux_handle(c, addr, api_port, ws_port):
         except Exception:
             _path = '/'
         if _path.startswith('/clash-home.yaml'):
-            _yd = _clash_home_yaml()
-            _hh = ('HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\n'
-                   'Content-Length: %d\r\nConnection: close\r\n\r\n' % len(_yd)).encode()
             try:
-                c.sendall(_hh + _yd)
-                try:
-                    c.shutdown(socket.SHUT_WR)
-                except Exception:
-                    pass
-                time.sleep(0.2)
-            except Exception:
+                # MSG_PEEK may contain only part of the headers. Parse the full
+                # request, with a timeout, before authorizing or reading a file.
+                c.settimeout(5)
+                _PrivateConfigHandler(c, addr, None)
+            except OSError:
                 pass
             return
         if _path.startswith('/vless-ws'):
@@ -1579,11 +1471,11 @@ def main():
     print('  HTTPS API  : https://0.0.0.0:%d' % API_PORT, flush=True)
     print('  plain API  : http://%s:%d' % (plain_host, _plain.server_address[1]), flush=True)
     print('  WS / WSS   : ws://0.0.0.0:%d  wss://0.0.0.0:%d' % (WS_PORT, WSS_PORT), flush=True)
-    print('  mux        : http://0.0.0.0:%d  (signal=%s)' % (MUX_PORT, SIGNAL_URL), flush=True)
+    print('  mux        : http://0.0.0.0:%d' % MUX_PORT, flush=True)
     print('  unlock     : fps=%s bitrate=%d quality=%s expire_days=%d' %
           (FPS_LIST, MAX_BITRATE, QUALITIES, EXPIRE_DAYS), flush=True)
-    print('  signed     : %s  entitlements=%s' %
-          (sorted(SIGNED.keys()), 'unlocked-opt-in' if UNLOCK_SIGNED_ENTITLEMENTS
+    print('  signed     : count=%d  entitlements=%s' %
+          (len(SIGNED), 'unlocked-opt-in' if UNLOCK_SIGNED_ENTITLEMENTS
            else ('signed-replay' if ENTITLEMENTS is not None else 'none')), flush=True)
     try:
         while True:

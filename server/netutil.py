@@ -6,20 +6,8 @@ direction). bridge() below keeps half-close semantics and always cleans up.
 """
 import socket
 import threading
-import time
 
 BUFSIZE = 65536
-_log_lock = threading.Lock()
-
-
-def log_line(path, msg):
-    line = '%s %s\n' % (time.strftime('%Y-%m-%d %H:%M:%S'), msg)
-    with _log_lock:
-        try:
-            with open(path, 'a', encoding='utf-8') as f:
-                f.write(line)
-        except OSError:
-            pass
 
 
 def tune(sock):
