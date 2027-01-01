@@ -76,6 +76,21 @@ set_limit('port_mapping', max_total_speed=1000000000)
 自建服务端没有官方私钥，做法是**回放官方抓到的签名头 + 原始响应体**（`server/data/signed_responses.json`），
 PLAT=1（Windows）请求时原样带回。手机端直接跳过验签（见 APK_PATCHES）。
 
+> 实现注意（2026-01 修复）：`signed_responses.json` 的磁盘形状是 `{ "METHOD path": {ts,nonce,sign,body} }`，
+> 早期加载器按列表取 `v[0]` 导致 `KeyError` 被吞、`SIGNED` 恒空；现在同时接受对象与数组两种形状，并校验
+> `ts/nonce/sign/body` 齐全。签名体不能改（无官方私钥），所以 `member/entitlements` 在 PC 端默认回放原签名体；
+> 加 `UUYC_UNLOCK_SIGNED_ENTITLEMENTS=1` 才会返回解锁后的未签名版本。手机端该接口抓包形状是
+> `data.android_perf_config`，与 PC 端的 `features` 形状不同，服务端按 `X-Param-PLAT` 分流，不要混用。
+
+### 5. preferences 的平台差异
+
+- 手机（PLAT=2）请求 `/api/v1/device/<device_id>/preferences`：返回会员 `features`，服务端全部放开。
+- PC（PLAT=1）请求同名路径：抓包里返回的是 `data.device_preferences`（`device_id`、`tools.sequence`）。
+  服务端用该模板回 `device_preferences`（`device_id` 重写为请求路径中的 id），并把解锁后的
+  `features/expired_at/...` 合并进同一 `data`，两类客户端都能取到所需字段。
+- `room/create` / `guest/room/create` 的 RoomConfig 模板优先取 HAR，缺失时回退 `replay.json` 里
+  `POST /api/v1/device/android_controllable` 的完整 `data`。
+
 ## 二、信令（Socket.IO v4 over WebSocket）
 
 URL：`wss://<signaling_server>/socket.io/?transport=websocket&EIO=4`

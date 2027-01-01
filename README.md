@@ -81,10 +81,13 @@
 uuyc-vip-unlock/
 ├─ server/
 │  ├─ uuyc_server.py        主服务：mock API + Socket.IO 信令中继
+│  ├─ netutil.py            转发器共享：TCP 半关闭中继 bridge()/listen()/connect()
 │  ├─ pc_relay.py           adb reverse 端口 → NAS 的 TCP 中继 (8443/8444/8445)
 │  ├─ pc_443_forward.py     PC 本机 443 → NAS 8443 转发 (IPv4)
 │  ├─ pc_443_forward6.py    同上，IPv6
 │  ├─ make_cert.py          生成 CA + 服务器证书（SAN 含 4 个 API 域名）
+│  ├─ start_forwarders.bat  全 PC 单机模式开机自启
+│  ├─ tests/test_server.py  unittest：解锁逻辑 / 签名回放 / WS 帧 / HTTP·TLS·WS·mux 端到端
 │  └─ data/                 官方抓包回放数据（已脱敏）
 │     ├─ replay.json        HAR 精简（resp_map / user_info / configures）
 │     ├─ win_responses.json PC 服务端官方响应
@@ -95,6 +98,7 @@ uuyc-vip-unlock/
 ├─ docs/
 │  ├─ PROTOCOL.md           信令/API 协议笔记
 │  ├─ REMOTE.md             外网访问（Clash TUN + VLESS + Funnel / Sakura / 直连）
+│  ├─ OPTIMIZATION.md       优化方案与修复清单（2026-01）
 │  ├─ xray-config.example.json   Xray VLESS+WS+TLS 示例
 │  └─ clash-home.example.yaml    手机端 Clash 配置示例
 ├─ images/                  README 截图
@@ -108,9 +112,13 @@ uuyc-vip-unlock/
 ```bash
 cd server
 # 生成自签 CA + 服务器证书（或用 Tailscale Funnel 的 Let's Encrypt 证书）
+# 已存在则跳过，--force 才重签；--domain 可追加 SAN，--days 调有效期
 python3 make_cert.py
 UUYC_SIGNAL_URL=wss://signal.example.com/ python3 uuyc_server.py
 ```
+
+启动日志会打印生效的端口、解锁上限与签名回放状态；缺证书或端口被占用时会给出明确报错。
+全部可调环境变量见文末「优化与修复（2026-01）」。
 
 服务监听 `8443`(HTTPS API) / `8444`(WS 信令) / `8445`(WSS 信令)。
 `UUYC_API_PORT` / `UUYC_WS_PORT` / `UUYC_WSS_PORT` / `UUYC_SIGNAL_URL` 可用环境变量覆盖。
@@ -169,7 +177,7 @@ adb reverse tcp:8445 tcp:8445
 
 - 8450 mux：/clash-home.yaml 返回配置；/vless-ws 转给本地 Xray（mux 会对 Xray 再做一层 TLS）；
   其余 WebSocket → 8444 信令，普通 HTTP → 8451 API。
-- 公网入口用 Tailscale Funnel（	ailscale funnel --bg --yes 8450）；
+- 公网入口用 Tailscale Funnel（`tailscale funnel --bg --yes 8450`）；
   需要低延迟时可换成国内 TCP 隧道（如 Sakura Frp 的 TCP 隧道指向 Xray 的 10001，必须 TLS）。
 - 手机端 Clash TUN 规则把 PC 的候选网段（192.168.0.0/24、100.99.214.89）导向 HOME 组
   （home-funnel / home-sakura / DIRECT）。
@@ -182,9 +190,10 @@ adb reverse tcp:8445 tcp:8445
 ### 全 PC 单机模式（一台电脑 + 一台手机）
 
 不需要 NAS：uuyc_server.py、Xray 都可以直接跑在 Windows PC 上，PC 的 Tailscale Funnel 把 8450 暴露为
-https://<pc-node>.<tailnet>.ts.net/（需要 	ailscale funnel --bg --yes 8450）。
+https://<pc-node>.<tailnet>.ts.net/（需要 `tailscale funnel --bg --yes 8450`）。
 手机改包 APK 和 Clash 配置里的地址都填这个域名即可，详见 [docs/REMOTE.md](docs/REMOTE.md) 的「全 PC 单机模式」。
-开机自启用 server/start_forwarders.bat（起 server → Xray → 443 转发 → 重启 GameViewerService）。
+开机自启用 server/start_forwarders.bat（起 server → Xray → 443 转发 → 重启 GameViewerService）；
+Python 路径与信号域名可用环境变量 `UUYC_PYTHON` / `UUYC_FUNNEL_HOST` / `UUYC_SIGNAL_URL` 覆盖。
 
 ## 常见问题
 
@@ -193,6 +202,55 @@ https://<pc-node>.<tailnet>.ts.net/（需要 	ailscale funnel --bg --yes 8450）
 - **进入桌面后一直“正在尝试重连”**：`room_info` 的 ack 格式或 `room_done` 状态不对；见 PROTOCOL.md。
 - **卡在“优化连接路径”**：soac 中继没对上（被控端没收到 offer 或主控端没收到 answer/candidate）。
 - **画质选了但提示“设备性能受限”**：被控端 / 主控端能力表（`streamer_data`）与所选档位不匹配。
+
+## 优化与修复（2026-01）
+
+完整方案与逐项状态见 [docs/OPTIMIZATION.md](docs/OPTIMIZATION.md)，要点：
+
+- **签名回放修复**：`signed_responses.json` 是「路径 → 对象」字典，旧加载器按列表取 `v[0]` 导致 `SIGNED` 恒空；
+  现在两种形状都接受，Windows 端（`X-Param-PLAT: 1`）的 `user/info`、`member/entitlements` 正确带回
+  `x-param-ts / x-param-nonce / x-param-sign`。
+- **解锁改为数据驱动**：遍历 `features.*.periods[].limit` 全部抬升（`enable`、`quality`、`fps`、`max_bitrate`、
+  `max_total_speed`、`allow_custom`），`clipboard_file_transport`、`viewing_mode`、`screen_wall`、
+  `second_screen`、`keymapping`、`device_gamepad` 等一并放开；带期限的 `periods[].end_time` 与 `expired_at`
+  统一延长 `UUYC_EXPIRE_DAYS`（默认 365 天）。新 feature 无需改代码。
+- **preferences 平台分流**：`/api/v1/device/<id>/preferences` 在 PC（PLAT=1）返回抓包里的
+  `device_preferences.tools`（`device_id` 按请求路径重写）并合并解锁后的 features；手机仍返回解锁 features。
+  `UUYC_PC_DEVICE_PREFS=0` 可退回旧行为。
+- **member/entitlements**：手机端保持抓包的 `android_perf_config` 形状不动；PC 端默认回放签名有效体
+  （没有官方私钥无法改体重签）。`UUYC_UNLOCK_SIGNED_ENTITLEMENTS=1` 可让 PC 也拿到解锁后的 features 文档
+  （此时不带签名头）。权威解锁口径以 preferences 为准。
+- **room/create 模板回退**：没有本地 HAR 时从 `replay.json` 的 `android_controllable` 取完整 RoomConfig
+  （含 token、`ws_connect_timeout_ms` 等），不再只返回 4 个字段。
+- **稳定性/性能**：日志改异步队列 + 大小轮转（`UUYC_LOG=0` 可关）；HTTP/WS 设空闲超时；
+  TLS 握手移出 accept 主循环（HTTPS 与 WSS 都不再被慢客户端卡住）；WS 支持分片重组、交错控制帧、
+  快速解掩码、帧长上限；`CONNS/HOST_BUF/LAST_CTL` 加锁；HTTP 校验 `Content-Length`（400/413）。
+- **转发器**：新增 `netutil.py`，`pc_443_forward.py` / `pc_443_forward6.py` / `pc_relay.py` 统一改为
+  半关闭中继，修复 socket 泄漏与反向数据被截断；`TCP_NODELAY` 降延迟；占位符主机启动即报错。
+- **证书脚本**：`make_cert.py` 增加 SKI/AKI/KeyUsage（Python 3.14 严格校验需要）、时区修正、
+  `--out/--force/--days/--ca-days/--domain/--key-size`，已存在默认跳过。
+- **测试**：`cd server && python -m unittest discover -s tests -v`（28+ 项，含真实 socket 的
+  HTTP/TLS/WS/mux 端到端；Windows 上若 python 不在 PATH 用 `py -3`）。
+
+### 环境变量
+
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `UUYC_API_PORT` / `UUYC_WS_PORT` / `UUYC_WSS_PORT` | 8443 / 8444 / 8445 | HTTPS API、WS、WSS |
+| `UUYC_PLAIN_API_PORT` / `UUYC_MUX_PORT` | 8451 / 8450 | mux 回源明文 API、mux |
+| `UUYC_SIGNAL_URL` | `wss://signal.example.com/` | room/create 返回的信令地址 |
+| `UUYC_MAX_BITRATE` | 100000000 | `screen_custom_bitrate.max_bitrate` 下限 |
+| `UUYC_FPS_LIST` | `30,60,90,144` | `screen_refresh_rate.fps` |
+| `UUYC_QUALITY` | `fast,general,hd,bluray,auto,custom` | `screen_quality.quality` |
+| `UUYC_FILE_TRANSPORT_SPEED` / `UUYC_PORT_MAPPING_SPEED` / `UUYC_CLIPBOARD_SPEED` | 100000000 / 1000000000 / 100000000 | `max_total_speed` 下限 |
+| `UUYC_EXPIRE_DAYS` | 365 | `expired_at` 与期限 period 的延长天数 |
+| `UUYC_PC_DEVICE_PREFS` | 1 | PC 设备级 preferences 返回 device_preferences+features |
+| `UUYC_UNLOCK_SIGNED_ENTITLEMENTS` | 0 | PC 也返回解锁后的 entitlements（无签名头） |
+| `UUYC_LOG` / `UUYC_LOG_MAX_BYTES` | 1 / 8388608 | 请求与信令日志、单个日志轮转阈值 |
+| `UUYC_WS_IDLE_TIMEOUT` / `UUYC_MAX_WS_FRAME` | 75 / 8388608 | WS 空闲回收秒数、单帧/单消息字节上限 |
+| `UUYC_MAX_BODY_BYTES` / `UUYC_HTTP_IDLE_TIMEOUT` | 8388608 / 90 | API 请求体上限、HTTP 空闲秒数 |
+| `UUYC_NAS_HOST` / `UUYC_RELAY_PAIRS` | 占位 / `8443:8443,8444:8444,8445:8445` | 转发器目标主机、pc_relay 端口对 |
+| `UUYC_PYTHON` / `UUYC_FUNNEL_HOST` | 占位 | start_forwarders.bat 用 |
 
 ## 说明
 

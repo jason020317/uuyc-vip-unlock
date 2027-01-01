@@ -1,11 +1,13 @@
-"""Windows side: listen on 0.0.0.0:443 and pipe to NAS mock API (8443).
+"""Windows side: listen on 0.0.0.0:443 (IPv4) and pipe to the mock API (default 8443).
 
-Run as Administrator (port 443). Set UUYC_NAS_HOST to your NAS Tailscale IP.
+Run as Administrator (port 443). Set UUYC_NAS_HOST to the machine running
+uuyc_server.py (NAS Tailscale IP, or 127.0.0.1 in all-in-one-PC mode).
 """
 import os
-import socket
+import sys
 import threading
-import time
+
+import netutil
 
 LISTEN = ('0.0.0.0', int(os.environ.get('UUYC_LISTEN_PORT', '443')))
 TARGET = (os.environ.get('UUYC_NAS_HOST', 'YOUR_NAS_TAILSCALE_IP'),
@@ -14,43 +16,38 @@ LOGF = os.environ.get('UUYC_FWD_LOG', os.path.join(os.path.dirname(os.path.abspa
 
 
 def log(msg):
-    with open(LOGF, 'a', encoding='utf-8') as f:
-        f.write('%s %s\n' % (time.strftime('%H:%M:%S'), msg))
+    netutil.log_line(LOGF, msg)
 
 
-def pipe(src, dst):
+def handle(c, addr):
+    log('accept from %s' % (addr,))
     try:
-        while True:
-            data = src.recv(65536)
-            if not data:
-                break
-            dst.sendall(data)
-    except Exception:
-        pass
-    finally:
-        try:
-            dst.shutdown(socket.SHUT_WR)
-        except Exception:
-            pass
-
-
-def handle(c):
-    log('accept from %s' % (c.getpeername(),))
-    try:
-        u = socket.create_connection(TARGET, timeout=10)
-    except Exception as e:
+        u = netutil.connect(TARGET[0], TARGET[1], timeout=10)
+    except OSError as e:
         log('connect target fail %r' % (e,))
-        c.close()
+        try:
+            c.close()
+        except OSError:
+            pass
         return
-    threading.Thread(target=pipe, args=(c, u), daemon=True).start()
-    threading.Thread(target=pipe, args=(u, c), daemon=True).start()
+    netutil.bridge(c, u)
 
 
-s = socket.socket()
-s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-s.bind(LISTEN)
-s.listen(128)
-log('%s -> %s' % (LISTEN, TARGET))
-while True:
-    c, a = s.accept()
-    threading.Thread(target=handle, args=(c,), daemon=True).start()
+def main():
+    if TARGET[0].startswith('YOUR_'):
+        print('set UUYC_NAS_HOST to the host running uuyc_server.py (or 127.0.0.1)')
+        sys.exit(2)
+    try:
+        s = netutil.listen(LISTEN[0], LISTEN[1])
+    except OSError as e:
+        print('cannot listen on %s:%d: %s (port 443 needs Administrator)' % (LISTEN[0], LISTEN[1], e))
+        sys.exit(1)
+    log('%s -> %s' % (LISTEN, TARGET))
+    print('forwarding %s:%d -> %s:%d' % (LISTEN[0], LISTEN[1], TARGET[0], TARGET[1]), flush=True)
+    while True:
+        c, a = s.accept()
+        threading.Thread(target=handle, args=(c, a), daemon=True).start()
+
+
+if __name__ == '__main__':
+    main()
